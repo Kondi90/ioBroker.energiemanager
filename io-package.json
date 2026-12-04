@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.1.1",
+        "version": "0.2.0",
         "news": {
+            "0.2.0": {
+                "en": "New state anforderung (request): switch on regardless of surplus",
+                "de": "Neuer Datenpunkt anforderung: einschalten unabhängig vom Überschuss",
+                "ru": "New state anforderung (request): switch on regardless of surplus",
+                "pt": "New state anforderung (request): switch on regardless of surplus",
+                "nl": "New state anforderung (request): switch on regardless of surplus",
+                "fr": "New state anforderung (request): switch on regardless of surplus",
+                "it": "New state anforderung (request): switch on regardless of surplus",
+                "es": "New state anforderung (request): switch on regardless of surplus",
+                "pl": "New state anforderung (request): switch on regardless of surplus",
+                "uk": "New state anforderung (request): switch on regardless of surplus",
+                "zh-cn": "New state anforderung (request): switch on regardless of surplus"
+            },
             "0.1.1": {
                 "en": "Runtime and minimum on/off times in seconds",
                 "de": "Laufzeit sowie Mindestlaufzeit und Mindestpause in Sekunden",

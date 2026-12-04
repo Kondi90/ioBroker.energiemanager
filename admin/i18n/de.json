@@ -16,7 +16,7 @@
     "Meter value outdated after (s, 0 = off)": "Zählerwert veraltet nach (s, 0 = aus)",
     "After this time all automatic consumers are switched off": "Danach werden alle Automatik-Verbraucher ausgeschaltet",
     "Consumers": "Verbraucher",
-    "consumersHint": "Reihenfolge = Priorität: Die oberste Zeile hat Vorrang. Mit den Pfeilen am Zeilenende verschiebst du Verbraucher nach oben oder unten. Pro Verbraucher entstehen Datenpunkte unter energiemanager.X.verbraucher.<name>: automatik, freigabe, aktiv, grund.",
+    "consumersHint": "Reihenfolge = Priorität: Die oberste Zeile hat Vorrang. Mit den Pfeilen am Zeilenende verschiebst du Verbraucher nach oben oder unten. Pro Verbraucher entstehen Datenpunkte unter energiemanager.X.verbraucher.<name>: automatik, freigabe, anforderung, aktiv, grund. Der Datenpunkt anforderung schaltet sofort ein, unabhängig vom Überschuss.",
     "Active": "Aktiv",
     "Name": "Name",
     "Switch state": "Schalt-Datenpunkt",

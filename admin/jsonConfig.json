@@ -160,6 +160,11 @@
                             "title": "Power measurement (optional, W)",
                             "width": "25%"
                         }
+                    ],
+                    "useCardFor": [
+                        "xs",
+                        "sm",
+                        "md"
                     ]
                 }
             }

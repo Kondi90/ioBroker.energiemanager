@@ -27,6 +27,7 @@ const { allocate, calcStufe, toKey } = require('./lib/allocator');
  * @property {number} onTodayMs runtime today
  * @property {number} switchesToday switch-on count today
  * @property {string} grund current reason
+ * @property {boolean} anforderung external request (forced on)
  */
 
 class Energiemanager extends utils.Adapter {
@@ -77,6 +78,7 @@ class Energiemanager extends utils.Adapter {
         this.subscribeForeignStates(this.cfg.meterId);
         this.subscribeStates('verbraucher.*.automatik');
         this.subscribeStates('verbraucher.*.freigabe');
+        this.subscribeStates('verbraucher.*.anforderung');
 
         if (this.cfg.batteryPowerId) {
             this.subscribeForeignStates(this.cfg.batteryPowerId);
@@ -172,6 +174,7 @@ class Energiemanager extends utils.Adapter {
             const frei = await this.getStateAsync(`verbraucher.${key}.freigabe`);
             const sw = await this.getForeignStateAsync(cfg.switchId);
             const pw = cfg.powerId ? await this.getForeignStateAsync(cfg.powerId) : null;
+            const anf = await this.getStateAsync(`verbraucher.${key}.anforderung`);
 
             this.consumers.set(key, {
                 cfg,
@@ -185,6 +188,7 @@ class Energiemanager extends utils.Adapter {
                 switchesToday: await this.restoreToday(`verbraucher.${key}.einschaltungenHeute`, 1),
                 pendingOnSince: null,
                 pendingOffSince: null,
+                anforderung: anf ? !!anf.val : false,
             });
             this.subscribeForeignStates(cfg.switchId);
             if (cfg.powerId) {
@@ -242,6 +246,14 @@ class Energiemanager extends utils.Adapter {
                 read: true,
                 write: true,
                 def: true,
+            },
+            anforderung: {
+                name: 'Anforderung (sofort einschalten, unabhängig vom Überschuss)',
+                type: 'boolean',
+                role: 'switch',
+                read: true,
+                write: true,
+                def: false,
             },
             aktiv: {
                 name: 'Vom Energiemanager eingeschaltet',
@@ -303,6 +315,10 @@ class Energiemanager extends utils.Adapter {
         if (!frei || frei.val === null) {
             await this.setStateAsync(`${base}.freigabe`, true, true);
         }
+        const anf = await this.getStateAsync(`${base}.anforderung`);
+        if (!anf || anf.val === null) {
+            await this.setStateAsync(`${base}.anforderung`, false, true);
+        }
         const auto = await this.getStateAsync(`${base}.automatik`);
         if (!auto || auto.val === null) {
             await this.setStateAsync(`${base}.automatik`, false, true);
@@ -342,6 +358,9 @@ class Energiemanager extends utils.Adapter {
             }
             if (field === 'freigabe') {
                 c.freigabe = state.val !== false;
+            }
+            if (field === 'anforderung') {
+                c.anforderung = !!state.val;
             }
             if (!state.ack) {
                 this.setState(id, state.val, true);
@@ -479,6 +498,7 @@ class Energiemanager extends utils.Adapter {
                 locked: c.isOn && c.freigabe && !stale && sinceChange < c.cfg.minOnMs,
                 blocked: !c.isOn && sinceChange < c.cfg.minOffMs,
                 eligible: !c.isOn && c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs,
+                forced: c.anforderung,
             });
         }
 
@@ -594,6 +614,7 @@ class Energiemanager extends utils.Adapter {
                 leistungAktuell: Math.round(draw),
                 automatik: c.automatik,
                 freigabe: c.freigabe,
+                anforderung: c.anforderung,
                 an: c.isOn,
                 grund: c.grund,
                 laufzeitHeute: Math.floor(c.onTodayMs / 1000),

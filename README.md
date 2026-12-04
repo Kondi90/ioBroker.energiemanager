@@ -40,6 +40,7 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `letzteAktion` | z. B. „14:05 Heizstab EIN (Überschuss)“ |
 | `verbraucher.<name>.automatik` | **Du**: Soll der Adapter das Gerät steuern? Wenn aus, fasst er es nicht an. |
 | `verbraucher.<name>.freigabe` | **Deine Scripts**: Sind die Bedingungen erfüllt (Wasser kalt, anwesend, Laufzeit übrig …)? |
+| `verbraucher.<name>.anforderung` | **Du/Scripts**: Sofort einschalten, unabhängig von Überschuss und Freigabe (z. B. Saugroboter an trüben Tagen). Bei `false` entscheidet wieder der Überschuss. |
 | `verbraucher.<name>.aktiv` | Vom Adapter eingeschaltet |
 | `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist |
 | `verbraucher.<name>.leistungAktuell` | Aktuelle Leistung (gemessen, sonst laut Konfiguration), 0 wenn aus |
@@ -50,6 +51,13 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 `<name>` wird aus dem Namen in der Tabelle gebildet, z. B. „Heizlüfter“ wird zu `heizluefter`.
 
 Alle Datenpunkte haben passende ioBroker-Rollen (`switch.mode.auto`, `switch.enable`, `indicator.working`, `value.power` …), sodass VIS, Material Design Widgets oder der Geräte-Manager sie direkt richtig darstellen. `automatik` kannst du als Schalter in die VIS legen.
+
+## Anforderung (z. B. Saugroboter an trüben Tagen)
+
+`anforderung = true` schaltet den Verbraucher sofort ein, unabhängig von Überschuss und Freigabe. Steht sie wieder auf `false`, entscheidet der Adapter wieder nach Überschuss.
+Für Geräte, die nicht hart ausgeschaltet werden dürfen (Saugroboter), lässt dein Script `anforderung` so lange auf `true`, bis das Gerät wieder in der Station ist.
+
+`automatik = false` bedeutet dagegen: Der Adapter fasst das Gerät gar nicht an.
 
 ## Scripts umbauen (Beispiel Heizstab)
 
@@ -104,6 +112,9 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.2.0 (2026-12-04)
+* (Dominik) Neuer Datenpunkt `anforderung` pro Verbraucher: sofort einschalten unabhängig vom Überschuss
+
 ### 0.1.1 (2026-12-04)
 * (Dominik) Laufzeit heute sowie Mindestlaufzeit und Mindestpause in Sekunden (alte Minuten-Werte werden beim ersten Start übernommen)
 

@@ -1,6 +1,6 @@
 {
   "name": "iobroker.energiemanager",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Distributes PV surplus to consumers by priority",
   "author": {
     "name": "Dominik"
