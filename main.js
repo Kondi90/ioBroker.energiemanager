@@ -163,8 +163,8 @@ class Energiemanager extends utils.Adapter {
                 powerId: raw.powerId ? String(raw.powerId).trim() : '',
                 powerW: num(raw.powerW, 0),
                 priority: rowIndex,
-                minOnMs: num(raw.minOnMin, 0) * 60000,
-                minOffMs: num(raw.minOffMin, 0) * 60000,
+                minOnMs: secOrMin(raw.minOnSec, raw.minOnMin) * 1000,
+                minOffMs: secOrMin(raw.minOffSec, raw.minOffMin) * 1000,
             };
             await this.createConsumerObjects(cfg);
 
@@ -180,7 +180,7 @@ class Energiemanager extends utils.Adapter {
                 isOn: sw ? isTruthy(sw.val) : false,
                 measuredW: pw && pw.val != null ? Number(pw.val) : null,
                 changedAt: 0, // unknown -> no min on/off lock after restart
-                onTodayMs: await this.restoreToday(`verbraucher.${key}.laufzeitHeute`, 60000),
+                onTodayMs: await this.restoreToday(`verbraucher.${key}.laufzeitHeute`, 1000),
                 grund: '',
                 switchesToday: await this.restoreToday(`verbraucher.${key}.einschaltungenHeute`, 1),
                 pendingOnSince: null,
@@ -278,7 +278,7 @@ class Energiemanager extends utils.Adapter {
                 name: 'Laufzeit heute',
                 type: 'number',
                 role: 'value.interval',
-                unit: 'min',
+                unit: 's',
                 read: true,
                 write: false,
             },
@@ -585,7 +585,7 @@ class Energiemanager extends utils.Adapter {
             }
             const base = `verbraucher.${c.cfg.key}`;
             await this.setStateChangedAsync(`${base}.leistungAktuell`, Math.round(draw), true);
-            await this.setStateChangedAsync(`${base}.laufzeitHeute`, Math.floor(c.onTodayMs / 60000), true);
+            await this.setStateChangedAsync(`${base}.laufzeitHeute`, Math.floor(c.onTodayMs / 1000), true);
             await this.setStateChangedAsync(`${base}.einschaltungenHeute`, c.switchesToday, true);
             rows.push({
                 name: c.cfg.name,
@@ -596,7 +596,7 @@ class Energiemanager extends utils.Adapter {
                 freigabe: c.freigabe,
                 an: c.isOn,
                 grund: c.grund,
-                laufzeitHeute: Math.floor(c.onTodayMs / 60000),
+                laufzeitHeute: Math.floor(c.onTodayMs / 1000),
             });
         }
         rows.sort((a, b) => a.prioritaet - b.prioritaet);
@@ -672,6 +672,20 @@ function buildCfg(c) {
         batterySocId: (c.batterySocId || '').trim(),
         batteryMinSoc: num(c.batteryMinSoc, 80),
     };
+}
+
+/**
+ * Seconds from the new config field, falling back to old minute fields (<= 0.1.0).
+ *
+ * @param {any} sec value in seconds
+ * @param {any} min old value in minutes
+ * @returns {number} seconds
+ */
+function secOrMin(sec, min) {
+    if (sec !== undefined && sec !== null && sec !== '') {
+        return num(sec, 0);
+    }
+    return num(min, 0) * 60;
 }
 
 /**

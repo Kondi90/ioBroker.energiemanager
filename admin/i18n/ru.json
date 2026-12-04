@@ -21,8 +21,6 @@
     "Name": "Name",
     "Switch state": "Switch state",
     "Power (W)": "Power (W)",
-    "Min. runtime (min)": "Min. runtime (min)",
-    "Min. pause (min)": "Min. pause (min)",
     "Power measurement (optional, W)": "Power measurement (optional, W)",
     "Battery (optional)": "Battery (optional)",
     "batteryHint": "Leave empty if there is no battery. Discharging power is never used for consumers.",
@@ -33,5 +31,7 @@
     "Battery charges first": "Battery charges first",
     "Consumers first (above min. SoC)": "Consumers first (above min. SoC)",
     "State of charge (SoC %)": "State of charge (SoC %)",
-    "Consumers first from SoC (%)": "Consumers first from SoC (%)"
+    "Consumers first from SoC (%)": "Consumers first from SoC (%)",
+    "Min. runtime (s)": "Min. runtime (s)",
+    "Min. pause (s)": "Min. pause (s)"
 }

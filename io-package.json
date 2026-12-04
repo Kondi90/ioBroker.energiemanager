@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "news": {
+            "0.1.1": {
+                "en": "Runtime and minimum on/off times in seconds",
+                "de": "Laufzeit sowie Mindestlaufzeit und Mindestpause in Sekunden",
+                "ru": "Runtime and minimum on/off times in seconds",
+                "pt": "Runtime and minimum on/off times in seconds",
+                "nl": "Runtime and minimum on/off times in seconds",
+                "fr": "Runtime and minimum on/off times in seconds",
+                "it": "Runtime and minimum on/off times in seconds",
+                "es": "Runtime and minimum on/off times in seconds",
+                "pl": "Runtime and minimum on/off times in seconds",
+                "uk": "Runtime and minimum on/off times in seconds",
+                "zh-cn": "Runtime and minimum on/off times in seconds"
+            },
             "0.1.0": {
                 "en": "initial release",
                 "de": "Erste Version",

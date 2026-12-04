@@ -43,7 +43,7 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `verbraucher.<name>.aktiv` | Vom Adapter eingeschaltet |
 | `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist |
 | `verbraucher.<name>.leistungAktuell` | Aktuelle Leistung (gemessen, sonst laut Konfiguration), 0 wenn aus |
-| `verbraucher.<name>.laufzeitHeute` | Laufzeit heute in Minuten |
+| `verbraucher.<name>.laufzeitHeute` | Laufzeit heute in Sekunden |
 | `verbraucher.<name>.einschaltungenHeute` | Wie oft heute eingeschaltet |
 | `verbraucher.<name>.leistung` / `.prioritaet` | Werte aus der Konfiguration |
 
@@ -104,6 +104,9 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.1 (2026-12-04)
+* (Dominik) Laufzeit heute sowie Mindestlaufzeit und Mindestpause in Sekunden (alte Minuten-Werte werden beim ersten Start übernommen)
+
 ### 0.1.0 (2026-12-04)
 * (Dominik) Erste Version: Überschussverteilung nach Priorität, Umschalten auf größere Verbraucher, Automatik- und Freigabe-Datenpunkte, VIS-Datenpunkte, optionale Batterie
 

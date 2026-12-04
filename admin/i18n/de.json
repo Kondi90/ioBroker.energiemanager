@@ -21,8 +21,6 @@
     "Name": "Name",
     "Switch state": "Schalt-Datenpunkt",
     "Power (W)": "Leistung (W)",
-    "Min. runtime (min)": "Min. Laufzeit (min)",
-    "Min. pause (min)": "Min. Pause (min)",
     "Power measurement (optional, W)": "Leistungsmessung (optional, W)",
     "Battery (optional)": "Batterie (optional)",
     "batteryHint": "Leer lassen, wenn keine Batterie vorhanden ist. Entladung wird nie für Verbraucher verwendet.",
@@ -33,5 +31,7 @@
     "Battery charges first": "Batterie lädt zuerst",
     "Consumers first (above min. SoC)": "Verbraucher zuerst (ab Mindest-SoC)",
     "State of charge (SoC %)": "Ladestand (SoC %)",
-    "Consumers first from SoC (%)": "Verbraucher zuerst ab SoC (%)"
+    "Consumers first from SoC (%)": "Verbraucher zuerst ab SoC (%)",
+    "Min. runtime (s)": "Min. Laufzeit (s)",
+    "Min. pause (s)": "Min. Pause (s)"
 }
