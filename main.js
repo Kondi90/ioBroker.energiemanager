@@ -9,6 +9,7 @@ const { allocate, calcStufe, toKey } = require('./lib/allocator');
  * @property {string} name display name
  * @property {string} switchId foreign switch state
  * @property {string} powerId optional measured power state
+ * @property {string} onlineId optional state: false = device offline/unplugged
  * @property {number} powerW nominal power in W
  * @property {number} priority 1 = highest
  * @property {number} minOnMs minimum runtime
@@ -28,6 +29,7 @@ const { allocate, calcStufe, toKey } = require('./lib/allocator');
  * @property {number} switchesToday switch-on count today
  * @property {string} grund current reason
  * @property {boolean} anforderung external request (forced on)
+ * @property {boolean} online value of onlineId (true if not configured)
  */
 
 class Energiemanager extends utils.Adapter {
@@ -163,6 +165,7 @@ class Energiemanager extends utils.Adapter {
                 name: String(raw.name),
                 switchId: String(raw.switchId).trim(),
                 powerId: raw.powerId ? String(raw.powerId).trim() : '',
+                onlineId: raw.onlineId ? String(raw.onlineId).trim() : '',
                 powerW: num(raw.powerW, 0),
                 priority: rowIndex,
                 minOnMs: secOrMin(raw.minOnSec, raw.minOnMin) * 1000,
@@ -175,6 +178,7 @@ class Energiemanager extends utils.Adapter {
             const sw = await this.getForeignStateAsync(cfg.switchId);
             const pw = cfg.powerId ? await this.getForeignStateAsync(cfg.powerId) : null;
             const anf = await this.getStateAsync(`verbraucher.${key}.anforderung`);
+            const onl = cfg.onlineId ? await this.getForeignStateAsync(cfg.onlineId) : null;
 
             this.consumers.set(key, {
                 cfg,
@@ -189,10 +193,14 @@ class Energiemanager extends utils.Adapter {
                 pendingOnSince: null,
                 pendingOffSince: null,
                 anforderung: anf ? !!anf.val : false,
+                online: onl ? isOnline(onl.val) : true,
             });
             this.subscribeForeignStates(cfg.switchId);
             if (cfg.powerId) {
                 this.subscribeForeignStates(cfg.powerId);
+            }
+            if (cfg.onlineId) {
+                this.subscribeForeignStates(cfg.onlineId);
             }
         }
 
@@ -354,13 +362,27 @@ class Energiemanager extends utils.Adapter {
                 return;
             }
             if (field === 'automatik') {
+                const was = c.automatik;
                 c.automatik = !!state.val;
+                // switched off by the user: turn the device off once, then hands off
+                if (was && !c.automatik && c.isOn) {
+                    this.switchConsumer(c, false, 'Automatik ausgeschaltet').catch(e =>
+                        this.log.error(`Ausschalten fehlgeschlagen: ${e.message}`),
+                    );
+                }
             }
             if (field === 'freigabe') {
                 c.freigabe = state.val !== false;
             }
             if (field === 'anforderung') {
+                const was = c.anforderung;
                 c.anforderung = !!state.val;
+                // request ended: switch off once; surplus logic may switch on again later
+                if (was && !c.anforderung && c.isOn && c.automatik) {
+                    this.switchConsumer(c, false, 'Anforderung beendet').catch(e =>
+                        this.log.error(`Ausschalten fehlgeschlagen: ${e.message}`),
+                    );
+                }
             }
             if (!state.ack) {
                 this.setState(id, state.val, true);
@@ -378,6 +400,9 @@ class Energiemanager extends utils.Adapter {
                     c.pendingOnSince = null;
                     c.pendingOffSince = null;
                 }
+            }
+            if (c.cfg.onlineId && id === c.cfg.onlineId) {
+                c.online = isOnline(state.val);
             }
             if (c.cfg.powerId && id === c.cfg.powerId) {
                 c.measuredW = state.val != null ? Number(state.val) : null;
@@ -474,7 +499,7 @@ class Energiemanager extends utils.Adapter {
         const feedIn = this.feedInW ?? 0;
         let budget = stale ? -Infinity : feedIn;
         for (const c of this.consumers.values()) {
-            if (c.automatik && c.isOn) {
+            if (c.automatik && c.isOn && c.online) {
                 budget += this.drawOf(c);
             }
         }
@@ -492,13 +517,13 @@ class Energiemanager extends utils.Adapter {
                 key: c.cfg.key,
                 powerW: c.cfg.powerW,
                 priority: c.cfg.priority,
-                allowed: c.freigabe && !stale,
-                reasonNotAllowed: stale ? 'Zählerwert veraltet' : 'keine Freigabe',
+                allowed: c.freigabe && c.online && !stale,
+                reasonNotAllowed: !c.online ? 'offline' : stale ? 'Zählerwert veraltet' : 'keine Freigabe',
                 isOn: c.isOn,
-                locked: c.isOn && c.freigabe && !stale && sinceChange < c.cfg.minOnMs,
+                locked: c.isOn && c.freigabe && c.online && !stale && sinceChange < c.cfg.minOnMs,
                 blocked: !c.isOn && sinceChange < c.cfg.minOffMs,
                 eligible: !c.isOn && c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs,
-                forced: c.anforderung,
+                forced: c.anforderung && c.online,
             });
         }
 
@@ -615,6 +640,7 @@ class Energiemanager extends utils.Adapter {
                 automatik: c.automatik,
                 freigabe: c.freigabe,
                 anforderung: c.anforderung,
+                online: c.online,
                 an: c.isOn,
                 grund: c.grund,
                 laufzeitHeute: Math.floor(c.onTodayMs / 1000),
@@ -730,6 +756,16 @@ function dayOf(ts) {
 function num(v, def) {
     const n = Number(v);
     return v === '' || v === null || v === undefined || !Number.isFinite(n) ? def : n;
+}
+
+/**
+ * Online value: false/0/'false'/'offline' = offline, everything else online.
+ *
+ * @param {any} v state value
+ * @returns {boolean} online
+ */
+function isOnline(v) {
+    return !(v === false || v === 0 || v === 'false' || v === 'offline' || v === 'OFFLINE');
 }
 
 function isTruthy(v) {

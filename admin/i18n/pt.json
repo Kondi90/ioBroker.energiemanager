@@ -16,7 +16,7 @@
     "Meter value outdated after (s, 0 = off)": "Meter value outdated after (s, 0 = off)",
     "After this time all automatic consumers are switched off": "After this time all automatic consumers are switched off",
     "Consumers": "Consumers",
-    "consumersHint": "Order = priority: the top row wins. Use the arrows at the end of a row to move consumers up or down. Each consumer gets states under energiemanager.X.verbraucher.<name>: automatik (automatic), freigabe (release), anforderung (request), aktiv (active), grund (reason). The state anforderung (request) switches on immediately, regardless of surplus.",
+    "consumersHint": "Order = priority: the top row wins. Use the arrows at the end of a row to move consumers up or down. Each consumer gets states under energiemanager.X.verbraucher.<name>: automatik (automatic), freigabe (release), anforderung (request), aktiv (active), grund (reason). The state anforderung (request) switches on immediately, regardless of surplus. Online state (e.g. alive of the plug): if false, the device is skipped.",
     "Active": "Active",
     "Name": "Name",
     "Switch state": "Switch state",
@@ -33,5 +33,6 @@
     "State of charge (SoC %)": "State of charge (SoC %)",
     "Consumers first from SoC (%)": "Consumers first from SoC (%)",
     "Min. runtime (s)": "Min. runtime (s)",
-    "Min. pause (s)": "Min. pause (s)"
+    "Min. pause (s)": "Min. pause (s)",
+    "Online state (optional)": "Online state (optional)"
 }

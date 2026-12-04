@@ -38,11 +38,11 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `anzahlAktiv` | Anzahl der vom Adapter eingeschalteten Verbraucher |
 | `uebersicht` | Alle Verbraucher als JSON (Name, Priorität, Leistung, an/aus, Grund, Laufzeit) – z. B. für ein JSON-Table-Widget in der VIS |
 | `letzteAktion` | z. B. „14:05 Heizstab EIN (Überschuss)“ |
-| `verbraucher.<name>.automatik` | **Du**: Soll der Adapter das Gerät steuern? Wenn aus, fasst er es nicht an. |
-| `verbraucher.<name>.freigabe` | **Deine Scripts**: Sind die Bedingungen erfüllt (Wasser kalt, anwesend, Laufzeit übrig …)? |
-| `verbraucher.<name>.anforderung` | **Du/Scripts**: Sofort einschalten, unabhängig von Überschuss und Freigabe (z. B. Saugroboter an trüben Tagen). Bei `false` entscheidet wieder der Überschuss. |
+| `verbraucher.<name>.automatik` | **Du**: Soll der Adapter das Gerät steuern? Beim Ausschalten schaltet er das Gerät einmal aus, danach fasst er es nicht mehr an. |
+| `verbraucher.<name>.freigabe` | **Deine Scripts**: Sind die Bedingungen erfüllt (Wasser kalt, anwesend, Laufzeit übrig …)? Bei `false` wird das Gerät sofort ausgeschaltet (auch während der Mindestlaufzeit). |
+| `verbraucher.<name>.anforderung` | **Du/Scripts**: Sofort einschalten, unabhängig von Überschuss und Freigabe (z. B. Saugroboter an trüben Tagen). Beim Wechsel auf `false` wird das Gerät ausgeschaltet; danach darf der Überschuss es wieder einschalten (mit Einschaltverzögerung und Mindestpause). |
 | `verbraucher.<name>.aktiv` | Vom Adapter eingeschaltet |
-| `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist |
+| `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist (z. B. „offline“, wenn der Online-DP false ist) |
 | `verbraucher.<name>.leistungAktuell` | Aktuelle Leistung (gemessen, sonst laut Konfiguration), 0 wenn aus |
 | `verbraucher.<name>.laufzeitHeute` | Laufzeit heute in Sekunden |
 | `verbraucher.<name>.einschaltungenHeute` | Wie oft heute eingeschaltet |
@@ -52,9 +52,13 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 
 Alle Datenpunkte haben passende ioBroker-Rollen (`switch.mode.auto`, `switch.enable`, `indicator.working`, `value.power` …), sodass VIS, Material Design Widgets oder der Geräte-Manager sie direkt richtig darstellen. `automatik` kannst du als Schalter in die VIS legen.
 
+## Online-Datenpunkt
+
+Optionale Spalte in der Tabelle, z. B. `alias.0.Steckdosen.Steckdose_5.alive`. Ist der Wert `false`, wird das Gerät übersprungen (auch bei `anforderung`), reserviert kein Budget, und `grund` zeigt „offline“. Sobald es wieder online ist, entscheidet der Adapter normal weiter.
+
 ## Anforderung (z. B. Saugroboter an trüben Tagen)
 
-`anforderung = true` schaltet den Verbraucher sofort ein, unabhängig von Überschuss und Freigabe. Steht sie wieder auf `false`, entscheidet der Adapter wieder nach Überschuss.
+`anforderung = true` schaltet den Verbraucher sofort ein, unabhängig von Überschuss und Freigabe. Wechselt sie auf `false`, schaltet der Adapter das Gerät aus. Danach darf die Überschusslogik es normal wieder einschalten.
 Für Geräte, die nicht hart ausgeschaltet werden dürfen (Saugroboter), lässt dein Script `anforderung` so lange auf `true`, bis das Gerät wieder in der Station ist.
 
 `automatik = false` bedeutet dagegen: Der Adapter fasst das Gerät gar nicht an.
@@ -112,6 +116,10 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.3.0 (2026-12-04)
+* (Dominik) Optionale Spalte Online-Datenpunkt: ausgesteckte/offline Geräte werden übersprungen
+* (Dominik) Wird `automatik` oder `anforderung` ausgeschaltet, schaltet der Adapter das Gerät einmal aus
+
 ### 0.2.0 (2026-12-04)
 * (Dominik) Neuer Datenpunkt `anforderung` pro Verbraucher: sofort einschalten unabhängig vom Überschuss
 
