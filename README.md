@@ -1,0 +1,131 @@
+![Logo](admin/energiemanager.png)
+# ioBroker.energiemanager
+
+[![NPM version](https://img.shields.io/npm/v/iobroker.energiemanager.svg)](https://www.npmjs.com/package/iobroker.energiemanager)
+[![Downloads](https://img.shields.io/npm/dm/iobroker.energiemanager.svg)](https://www.npmjs.com/package/iobroker.energiemanager)
+![Number of Installations](https://iobroker.live/badges/energiemanager-installed.svg)
+![Current version in stable repository](https://iobroker.live/badges/energiemanager-stable.svg)
+
+[![NPM](https://nodei.co/npm/iobroker.energiemanager.png?downloads=true)](https://nodei.co/npm/iobroker.energiemanager/)
+
+**Tests:** ![Test and Release](https://github.com/Kondi90/ioBroker.energiemanager/workflows/Test%20and%20Release/badge.svg)
+
+## Energiemanager (PV-Überschuss) für ioBroker
+
+Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
+
+## Wie er entscheidet
+
+1. **Budget** = Einspeisung laut Zähler + Leistung der Verbraucher, die der Adapter gerade selbst eingeschaltet hat − Reserve.
+2. Verbraucher mit `automatik = true` und `freigabe = true` bekommen das Budget **nach Priorität**. Die Priorität ist die Reihenfolge in der Admin-Tabelle: Die oberste Zeile hat Vorrang. Mit den Pfeilen am Zeilenende verschiebst du Verbraucher nach oben oder unten.
+3. Passt ein Verbraucher mit höherer Priorität ins Budget, wird ein kleinerer dafür **verdrängt**.
+   Beispiel: Heizlüfter (1000 W) läuft, Einspeisung 1200 W, also Budget 2200 W, und der Heizstab (2000 W) passt. Dann geht der Heizlüfter aus und der Heizstab an. Ausgeschaltet wird immer zuerst, eingeschaltet danach.
+4. **Einschaltverzögerung**: Der Überschuss muss so lange reichen, bevor eingeschaltet wird.
+   **Ausschaltverzögerung**: Fehlt der Überschuss, wird erst nach dieser Zeit ausgeschaltet. Bei Verdrängung oder fehlender Freigabe wird sofort ausgeschaltet.
+5. **Mindestlaufzeit und Mindestpause** pro Gerät verhindern schnelles Takten. Fehlt die Freigabe, schaltet das Gerät trotzdem sofort aus.
+6. **Batterie (optional, Reiter „Batterie“)**: Entladung zieht der Adapter immer vom Budget ab, damit Verbraucher nicht aus der Batterie laufen. Ladeleistung zählt nur dann als Überschuss, wenn „Verbraucher zuerst“ gewählt ist und der Ladestand den Mindest-SoC erreicht hat.
+7. Kommt länger kein Zählerwert (einstellbar), werden alle Automatik-Verbraucher ausgeschaltet.
+
+## Datenpunkte
+
+| Datenpunkt | Bedeutung |
+|---|---|
+| `ueberschuss` | Einspeisung in W (positiv = Einspeisung) |
+| `verfuegbar` | Verteilbares Budget in W |
+| `rest` | Was nach der Verteilung übrig bleibt |
+| `stufe` | Stufe 0–8, berechnet wie im alten Script (für VIS oder alte Scripts) |
+| `verteilt` | Summe der Leistung aller vom Adapter eingeschalteten Verbraucher (W) |
+| `anzahlAktiv` | Anzahl der vom Adapter eingeschalteten Verbraucher |
+| `uebersicht` | Alle Verbraucher als JSON (Name, Priorität, Leistung, an/aus, Grund, Laufzeit) – z. B. für ein JSON-Table-Widget in der VIS |
+| `letzteAktion` | z. B. „14:05 Heizstab EIN (Überschuss)“ |
+| `verbraucher.<name>.automatik` | **Du**: Soll der Adapter das Gerät steuern? Wenn aus, fasst er es nicht an. |
+| `verbraucher.<name>.freigabe` | **Deine Scripts**: Sind die Bedingungen erfüllt (Wasser kalt, anwesend, Laufzeit übrig …)? |
+| `verbraucher.<name>.aktiv` | Vom Adapter eingeschaltet |
+| `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist |
+| `verbraucher.<name>.leistungAktuell` | Aktuelle Leistung (gemessen, sonst laut Konfiguration), 0 wenn aus |
+| `verbraucher.<name>.laufzeitHeute` | Laufzeit heute in Minuten |
+| `verbraucher.<name>.einschaltungenHeute` | Wie oft heute eingeschaltet |
+| `verbraucher.<name>.leistung` / `.prioritaet` | Werte aus der Konfiguration |
+
+`<name>` wird aus dem Namen in der Tabelle gebildet, z. B. „Heizlüfter“ wird zu `heizluefter`.
+
+Alle Datenpunkte haben passende ioBroker-Rollen (`switch.mode.auto`, `switch.enable`, `indicator.working`, `value.power` …), sodass VIS, Material Design Widgets oder der Geräte-Manager sie direkt richtig darstellen. `automatik` kannst du als Schalter in die VIS legen.
+
+## Scripts umbauen (Beispiel Heizstab)
+
+Vorher hat das Script bei „Stufe ≥ 6 und Wasser kalt“ das Relais geschaltet. Jetzt setzt es nur noch die Freigabe:
+
+```js
+const ist  = 'wolf.0.hg1_t.7';
+const soll = '0_userdata.0.Heizung.Heizstab_Warmwasser_Temperatur';
+const hyst = '0_userdata.0.Heizung.Heizstab_Warmwasser_Hysterese';
+const frei = 'energiemanager.0.verbraucher.heizstab.freigabe';
+
+on({ id: [ist, soll, hyst], change: 'ne' }, () => {
+    const t = getState(ist).val, s = getState(soll).val, h = getState(hyst).val;
+    if (t >= s) setState(frei, false);
+    else if (t < s - h) setState(frei, true);
+});
+```
+
+Für Anwesenheit beim Heizlüfter genauso: `setState('energiemanager.0.verbraucher.heizluefter.freigabe', anwesend)`.
+
+## Installation
+
+### Variante A: lokal, ohne GitHub
+Im Projektordner `npm pack` ausführen (oder die mitgelieferte `.tgz` nehmen) und die Datei `iobroker.energiemanager-<version>.tgz` auf den ioBroker-Rechner kopieren (z. B. mit WinSCP nach `/tmp`). Dann per SSH:
+
+```bash
+cd /opt/iobroker
+npm install /tmp/iobroker.energiemanager-<version>.tgz
+iobroker upload energiemanager
+iobroker add energiemanager
+```
+
+Für ein Update: neue `.tgz` kopieren, dieselben `npm install` und `iobroker upload` Befehle ausführen und dann `iobroker restart energiemanager`.
+
+### Variante B: GitHub
+Bei einem **öffentlichen** Repo (Repo-Name `ioBroker.energiemanager`): Admin → Adapter → Installieren aus eigener URL → Reiter „Benutzerdefiniert“, dort die Repo-URL eintragen.
+Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für den Benutzer `iobroker` eingerichtet ist. Deshalb ist Variante A bei privatem Code einfacher.
+
+## Entwicklung
+
+| Befehl | Zweck |
+|---|---|
+| `npm install` | Abhängigkeiten installieren |
+| `npm test` | Unit-Tests und Paketprüfung |
+| `npm run test:integration` | Startet den Adapter in einer echten ioBroker-Testinstanz |
+| `npm run lint` / `npm run check` | ESLint und Typprüfung |
+| `npm run translate` | Admin-Texte in alle Sprachen übersetzen |
+| `npm run release patch` | Neue Version erstellen (Changelog, Tag, GitHub-Release) |
+
+## Changelog
+<!--
+    Placeholder for the next version (at the beginning of the line):
+    ### **WORK IN PROGRESS**
+-->
+### 0.1.0 (2026-12-04)
+* (Dominik) Erste Version: Überschussverteilung nach Priorität, Umschalten auf größere Verbraucher, Automatik- und Freigabe-Datenpunkte, VIS-Datenpunkte, optionale Batterie
+
+## License
+MIT License
+
+Copyright (c) 2026 Dominik
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,257 @@
+{
+    "i18n": true,
+    "type": "tabs",
+    "items": {
+        "_general": {
+            "type": "panel",
+            "label": "General",
+            "items": {
+                "meterId": {
+                    "type": "objectId",
+                    "label": "Meter state (grid power)",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6
+                },
+                "meterUnit": {
+                    "type": "select",
+                    "label": "Unit",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3,
+                    "options": [
+                        {
+                            "label": "kW",
+                            "value": "kW"
+                        },
+                        {
+                            "label": "W",
+                            "value": "W"
+                        }
+                    ]
+                },
+                "meterSign": {
+                    "type": "select",
+                    "label": "Sign",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3,
+                    "options": [
+                        {
+                            "label": "positive = feed-in",
+                            "value": "positiveFeedIn"
+                        },
+                        {
+                            "label": "positive = grid import",
+                            "value": "positiveImport"
+                        }
+                    ]
+                },
+                "reserveW": {
+                    "type": "number",
+                    "label": "Reserve (W)",
+                    "help": "This amount is always kept as buffer",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3
+                },
+                "toleranceW": {
+                    "type": "number",
+                    "label": "Allowed grid import (W)",
+                    "help": "Running consumers stay on as long as grid import is below this value",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3
+                },
+                "onDelaySec": {
+                    "type": "number",
+                    "label": "Switch-on delay (s)",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3
+                },
+                "offDelaySec": {
+                    "type": "number",
+                    "label": "Switch-off delay (s)",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3
+                },
+                "intervalSec": {
+                    "type": "number",
+                    "label": "Check interval (s)",
+                    "min": 1,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3
+                },
+                "staleSec": {
+                    "type": "number",
+                    "label": "Meter value outdated after (s, 0 = off)",
+                    "help": "After this time all automatic consumers are switched off",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3
+                }
+            }
+        },
+        "_consumers": {
+            "type": "panel",
+            "label": "Consumers",
+            "items": {
+                "_hint": {
+                    "type": "staticText",
+                    "text": "consumersHint",
+                    "xs": 12,
+                    "sm": 12
+                },
+                "consumers": {
+                    "type": "table",
+                    "noDelete": false,
+                    "xs": 12,
+                    "sm": 12,
+                    "items": [
+                        {
+                            "type": "checkbox",
+                            "attr": "enabled",
+                            "title": "Active",
+                            "width": "5%",
+                            "default": true
+                        },
+                        {
+                            "type": "text",
+                            "attr": "name",
+                            "title": "Name",
+                            "width": "15%",
+                            "filter": true
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "switchId",
+                            "title": "Switch state",
+                            "width": "25%"
+                        },
+                        {
+                            "type": "number",
+                            "attr": "powerW",
+                            "title": "Power (W)",
+                            "width": "10%",
+                            "default": 1000
+                        },
+                        {
+                            "type": "number",
+                            "attr": "minOnMin",
+                            "title": "Min. runtime (min)",
+                            "width": "10%",
+                            "default": 5
+                        },
+                        {
+                            "type": "number",
+                            "attr": "minOffMin",
+                            "title": "Min. pause (min)",
+                            "width": "10%",
+                            "default": 5
+                        },
+                        {
+                            "type": "objectId",
+                            "attr": "powerId",
+                            "title": "Power measurement (optional, W)",
+                            "width": "25%"
+                        }
+                    ]
+                }
+            }
+        },
+        "_battery": {
+            "type": "panel",
+            "label": "Battery (optional)",
+            "items": {
+                "_bhint": {
+                    "type": "staticText",
+                    "text": "batteryHint",
+                    "xs": 12,
+                    "sm": 12
+                },
+                "batteryPowerId": {
+                    "type": "objectId",
+                    "label": "Battery power",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6
+                },
+                "batteryUnit": {
+                    "type": "select",
+                    "label": "Unit",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3,
+                    "options": [
+                        {
+                            "label": "kW",
+                            "value": "kW"
+                        },
+                        {
+                            "label": "W",
+                            "value": "W"
+                        }
+                    ]
+                },
+                "batterySign": {
+                    "type": "select",
+                    "label": "Sign",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3,
+                    "options": [
+                        {
+                            "label": "positive = charging",
+                            "value": "positiveCharge"
+                        },
+                        {
+                            "label": "positive = discharging",
+                            "value": "positiveDischarge"
+                        }
+                    ]
+                },
+                "batteryMode": {
+                    "type": "select",
+                    "label": "Priority",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "options": [
+                        {
+                            "label": "Battery charges first",
+                            "value": "batteryFirst"
+                        },
+                        {
+                            "label": "Consumers first (above min. SoC)",
+                            "value": "consumersFirst"
+                        }
+                    ]
+                },
+                "batterySocId": {
+                    "type": "objectId",
+                    "label": "State of charge (SoC %)",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "hidden": "data.batteryMode !== 'consumersFirst'"
+                },
+                "batteryMinSoc": {
+                    "type": "number",
+                    "label": "Consumers first from SoC (%)",
+                    "min": 0,
+                    "max": 100,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3,
+                    "hidden": "data.batteryMode !== 'consumersFirst'"
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,708 @@
+'use strict';
+
+const utils = require('@iobroker/adapter-core');
+const { allocate, calcStufe, toKey } = require('./lib/allocator');
+
+/**
+ * @typedef {object} ConsumerCfg
+ * @property {string} key state key
+ * @property {string} name display name
+ * @property {string} switchId foreign switch state
+ * @property {string} powerId optional measured power state
+ * @property {number} powerW nominal power in W
+ * @property {number} priority 1 = highest
+ * @property {number} minOnMs minimum runtime
+ * @property {number} minOffMs minimum pause
+ */
+/**
+ * @typedef {object} ConsumerRt
+ * @property {ConsumerCfg} cfg configuration
+ * @property {boolean} automatik automatic mode
+ * @property {boolean} freigabe release from scripts
+ * @property {boolean} isOn current switch state
+ * @property {number|null} measuredW measured power
+ * @property {number} changedAt last switch time
+ * @property {number|null} pendingOnSince on-delay start
+ * @property {number|null} pendingOffSince off-delay start
+ * @property {number} onTodayMs runtime today
+ * @property {number} switchesToday switch-on count today
+ * @property {string} grund current reason
+ */
+
+class Energiemanager extends utils.Adapter {
+    constructor(options) {
+        super({ ...options, name: 'energiemanager' });
+        this.cfg = buildCfg({});
+        /**
+         * Runtime info per consumer key
+         *
+         * @type {Map<string, ConsumerRt>}
+         */
+        this.consumers = new Map();
+        /** @type {number|null} */
+        this.feedInW = null;
+        this.batteryW = 0; // positive = charging
+        /** @type {number|null} */
+        this.batterySoc = null;
+        this.evaluating = false;
+        this.lastTick = Date.now();
+        this.day = dayOf(Date.now());
+        this.lastMeterTs = 0;
+        this.stufe = 0;
+        this.timer = null;
+        this.on('ready', this.onReady.bind(this));
+        this.on('stateChange', this.onStateChange.bind(this));
+        this.on('unload', this.onUnload.bind(this));
+    }
+
+    // ------------------------------------------------------------------ setup
+
+    async onReady() {
+        this.cfg = buildCfg(this.config);
+        this.batteryW = 0; // positive = charging
+        this.batterySoc = null;
+
+        await this.setStateAsync('info.connection', false, true);
+        if (!this.cfg.meterId) {
+            this.log.error('Kein Zähler-Datenpunkt konfiguriert.');
+            return;
+        }
+
+        await this.createGlobalStates();
+        await this.setupConsumers(Array.isArray(this.config.consumers) ? this.config.consumers : []);
+
+        const st = await this.getStateAsync('stufe');
+        this.stufe = st && typeof st.val === 'number' ? st.val : 0;
+
+        this.subscribeForeignStates(this.cfg.meterId);
+        this.subscribeStates('verbraucher.*.automatik');
+        this.subscribeStates('verbraucher.*.freigabe');
+
+        if (this.cfg.batteryPowerId) {
+            this.subscribeForeignStates(this.cfg.batteryPowerId);
+            const b = await this.getForeignStateAsync(this.cfg.batteryPowerId);
+            if (b) {
+                this.handleBattery(b);
+            }
+        }
+        if (this.cfg.batterySocId) {
+            this.subscribeForeignStates(this.cfg.batterySocId);
+            const s = await this.getForeignStateAsync(this.cfg.batterySocId);
+            if (s) {
+                this.batterySoc = Number(s.val);
+            }
+        }
+
+        const meter = await this.getForeignStateAsync(this.cfg.meterId);
+        if (meter) {
+            this.handleMeter(meter);
+        }
+
+        this.timer = this.setInterval(() => this.evaluate(), this.cfg.intervalMs);
+        this.log.info(`Gestartet mit ${this.consumers.size} Verbraucher(n), Zähler ${this.cfg.meterId}`);
+    }
+
+    async createGlobalStates() {
+        const defs = {
+            ueberschuss: { name: 'Einspeisung laut Zähler', type: 'number', unit: 'W', role: 'value.power' },
+            verfuegbar: {
+                name: 'Verteilbares Budget (inkl. laufender Verbraucher)',
+                type: 'number',
+                unit: 'W',
+                role: 'value.power',
+            },
+            rest: { name: 'Nach Verteilung übrig', type: 'number', unit: 'W', role: 'value.power' },
+            stufe: {
+                name: 'Überschuss-Stufe 0–8 (kompatibel zum alten Script)',
+                type: 'number',
+                role: 'value',
+                min: 0,
+                max: 8,
+            },
+            verteilt: {
+                name: 'Leistung der vom Energiemanager eingeschalteten Verbraucher',
+                type: 'number',
+                unit: 'W',
+                role: 'value.power.consumption',
+            },
+            anzahlAktiv: { name: 'Anzahl eingeschalteter Verbraucher', type: 'number', role: 'value' },
+            uebersicht: { name: 'Alle Verbraucher als JSON (für VIS-Tabellen)', type: 'string', role: 'json' },
+            letzteAktion: { name: 'Letzte Schaltaktion', type: 'string', role: 'text' },
+        };
+        for (const [id, common] of Object.entries(defs)) {
+            await this.extendObjectAsync(id, {
+                type: 'state',
+                common: /** @type {ioBroker.StateCommon} */ ({ ...common, read: true, write: false }),
+                native: {},
+            });
+        }
+    }
+
+    async setupConsumers(list) {
+        const used = new Set();
+        let rowIndex = 0;
+        for (const raw of list) {
+            rowIndex++; // row order in the admin table = priority (1 = top row)
+            if (!raw || raw.enabled === false) {
+                continue;
+            }
+            const key = toKey(raw.name);
+            if (!key || used.has(key)) {
+                this.log.warn(`Verbraucher "${raw.name}" übersprungen (Name leer oder doppelt).`);
+                continue;
+            }
+            if (!raw.switchId) {
+                this.log.warn(`Verbraucher "${raw.name}" hat keinen Schalt-Datenpunkt.`);
+                continue;
+            }
+            used.add(key);
+            const cfg = {
+                key,
+                name: String(raw.name),
+                switchId: String(raw.switchId).trim(),
+                powerId: raw.powerId ? String(raw.powerId).trim() : '',
+                powerW: num(raw.powerW, 0),
+                priority: rowIndex,
+                minOnMs: num(raw.minOnMin, 0) * 60000,
+                minOffMs: num(raw.minOffMin, 0) * 60000,
+            };
+            await this.createConsumerObjects(cfg);
+
+            const auto = await this.getStateAsync(`verbraucher.${key}.automatik`);
+            const frei = await this.getStateAsync(`verbraucher.${key}.freigabe`);
+            const sw = await this.getForeignStateAsync(cfg.switchId);
+            const pw = cfg.powerId ? await this.getForeignStateAsync(cfg.powerId) : null;
+
+            this.consumers.set(key, {
+                cfg,
+                automatik: auto ? !!auto.val : false,
+                freigabe: frei ? frei.val !== false : true,
+                isOn: sw ? isTruthy(sw.val) : false,
+                measuredW: pw && pw.val != null ? Number(pw.val) : null,
+                changedAt: 0, // unknown -> no min on/off lock after restart
+                onTodayMs: await this.restoreToday(`verbraucher.${key}.laufzeitHeute`, 60000),
+                grund: '',
+                switchesToday: await this.restoreToday(`verbraucher.${key}.einschaltungenHeute`, 1),
+                pendingOnSince: null,
+                pendingOffSince: null,
+            });
+            this.subscribeForeignStates(cfg.switchId);
+            if (cfg.powerId) {
+                this.subscribeForeignStates(cfg.powerId);
+            }
+        }
+
+        // remove objects of consumers that were deleted from the config
+        const channels = await this.getChannelsOfAsync('verbraucher').catch(() => []);
+        for (const ch of channels || []) {
+            const key = ch._id.split('.').pop();
+            if (!used.has(key)) {
+                this.log.info(`Entferne Datenpunkte von gelöschtem Verbraucher "${key}"`);
+                await this.delObjectAsync(`verbraucher.${key}`, { recursive: true });
+            }
+        }
+    }
+
+    /**
+     * Restore a daily counter if it was written today.
+     *
+     * @param {string} id own state id
+     * @param {number} factor multiply stored value
+     * @returns {Promise<number>} restored value
+     */
+    async restoreToday(id, factor) {
+        const st = await this.getStateAsync(id);
+        if (st && typeof st.val === 'number' && dayOf(st.ts) === dayOf(Date.now())) {
+            return st.val * factor;
+        }
+        return 0;
+    }
+
+    async createConsumerObjects(cfg) {
+        const base = `verbraucher.${cfg.key}`;
+        await this.setObjectNotExistsAsync('verbraucher', {
+            type: 'folder',
+            common: { name: 'Verbraucher' },
+            native: {},
+        });
+        await this.extendObjectAsync(base, { type: 'channel', common: { name: cfg.name }, native: {} });
+        const defs = {
+            automatik: {
+                name: 'Automatik (vom Energiemanager steuern)',
+                type: 'boolean',
+                role: 'switch.mode.auto',
+                read: true,
+                write: true,
+                def: false,
+            },
+            freigabe: {
+                name: 'Freigabe (von Scripts: Bedingungen erfüllt)',
+                type: 'boolean',
+                role: 'switch.enable',
+                read: true,
+                write: true,
+                def: true,
+            },
+            aktiv: {
+                name: 'Vom Energiemanager eingeschaltet',
+                type: 'boolean',
+                role: 'indicator.working',
+                read: true,
+                write: false,
+            },
+            grund: { name: 'Grund für aktuellen Zustand', type: 'string', role: 'text', read: true, write: false },
+            leistung: {
+                name: 'Leistung laut Konfiguration',
+                type: 'number',
+                role: 'value.power',
+                unit: 'W',
+                read: true,
+                write: false,
+            },
+            prioritaet: {
+                name: 'Priorität (1 = höchste, = Zeile in der Tabelle)',
+                type: 'number',
+                role: 'value',
+                read: true,
+                write: false,
+            },
+            leistungAktuell: {
+                name: 'Aktuelle Leistung (gemessen, sonst laut Konfiguration)',
+                type: 'number',
+                role: 'value.power',
+                unit: 'W',
+                read: true,
+                write: false,
+            },
+            laufzeitHeute: {
+                name: 'Laufzeit heute',
+                type: 'number',
+                role: 'value.interval',
+                unit: 'min',
+                read: true,
+                write: false,
+            },
+            einschaltungenHeute: {
+                name: 'Einschaltungen heute',
+                type: 'number',
+                role: 'value',
+                read: true,
+                write: false,
+            },
+        };
+        for (const [id, common] of Object.entries(defs)) {
+            await this.extendObjectAsync(`${base}.${id}`, {
+                type: 'state',
+                common: /** @type {ioBroker.StateCommon} */ (common),
+                native: {},
+            });
+        }
+        await this.setStateAsync(`${base}.leistung`, cfg.powerW, true);
+        await this.setStateAsync(`${base}.prioritaet`, cfg.priority, true);
+        const frei = await this.getStateAsync(`${base}.freigabe`);
+        if (!frei || frei.val === null) {
+            await this.setStateAsync(`${base}.freigabe`, true, true);
+        }
+        const auto = await this.getStateAsync(`${base}.automatik`);
+        if (!auto || auto.val === null) {
+            await this.setStateAsync(`${base}.automatik`, false, true);
+        }
+    }
+
+    // ------------------------------------------------------------------ events
+
+    onStateChange(id, state) {
+        if (!state) {
+            return;
+        }
+
+        if (id === this.cfg.meterId) {
+            this.handleMeter(state);
+            this.evaluate();
+            return;
+        }
+
+        if (this.cfg.batteryPowerId && id === this.cfg.batteryPowerId) {
+            this.handleBattery(state);
+            return;
+        }
+        if (this.cfg.batterySocId && id === this.cfg.batterySocId) {
+            this.batterySoc = Number(state.val);
+            return;
+        }
+
+        if (id.startsWith(`${this.namespace}.verbraucher.`)) {
+            const [, , , key, field] = id.split('.');
+            const c = this.consumers.get(key);
+            if (!c) {
+                return;
+            }
+            if (field === 'automatik') {
+                c.automatik = !!state.val;
+            }
+            if (field === 'freigabe') {
+                c.freigabe = state.val !== false;
+            }
+            if (!state.ack) {
+                this.setState(id, state.val, true);
+            }
+            this.evaluate();
+            return;
+        }
+
+        for (const c of this.consumers.values()) {
+            if (id === c.cfg.switchId) {
+                const on = isTruthy(state.val);
+                if (on !== c.isOn) {
+                    c.isOn = on;
+                    c.changedAt = Date.now();
+                    c.pendingOnSince = null;
+                    c.pendingOffSince = null;
+                }
+            }
+            if (c.cfg.powerId && id === c.cfg.powerId) {
+                c.measuredW = state.val != null ? Number(state.val) : null;
+            }
+        }
+    }
+
+    handleMeter(state) {
+        let v = Number(state.val);
+        if (!Number.isFinite(v)) {
+            return;
+        }
+        if (this.cfg.meterUnit === 'kW') {
+            v *= 1000;
+        }
+        if (this.cfg.meterSign === 'positiveImport') {
+            v = -v;
+        }
+        this.feedInW = v;
+        this.lastMeterTs = state.ts || Date.now();
+    }
+
+    handleBattery(state) {
+        let v = Number(state.val);
+        if (!Number.isFinite(v)) {
+            return;
+        }
+        if (this.cfg.batteryUnit === 'kW') {
+            v *= 1000;
+        }
+        if (this.cfg.batterySign === 'positiveDischarge') {
+            v = -v;
+        }
+        this.batteryW = v;
+    }
+
+    /** Correction of the budget caused by the battery (W). */
+    batteryCorrection() {
+        if (!this.cfg.batteryPowerId) {
+            return 0;
+        }
+        const b = this.batteryW;
+        // discharging: never run consumers from the battery
+        if (b < 0) {
+            return b;
+        }
+        // charging: only usable if consumers have priority and SoC is high enough
+        if (b > 0 && this.cfg.batteryMode === 'consumersFirst') {
+            const socOk =
+                !this.cfg.batterySocId ||
+                (this.batterySoc !== null &&
+                    Number.isFinite(this.batterySoc) &&
+                    this.batterySoc >= this.cfg.batteryMinSoc);
+            if (socOk) {
+                return b;
+            }
+        }
+        return 0;
+    }
+
+    // ------------------------------------------------------------------ core
+
+    async evaluate() {
+        if (this.evaluating) {
+            return;
+        }
+        this.evaluating = true;
+        try {
+            await this.doEvaluate();
+        } catch (e) {
+            this.log.error(`Fehler bei der Auswertung: ${e.message}`);
+        } finally {
+            this.evaluating = false;
+        }
+    }
+
+    async doEvaluate() {
+        const now = Date.now();
+        const today = dayOf(now);
+        for (const c of this.consumers.values()) {
+            if (today !== this.day) {
+                c.onTodayMs = 0;
+                c.switchesToday = 0;
+            } else if (c.isOn) {
+                c.onTodayMs += now - this.lastTick;
+            }
+        }
+        this.day = today;
+        this.lastTick = now;
+        const stale = this.feedInW === null || (this.cfg.staleMs > 0 && now - this.lastMeterTs > this.cfg.staleMs);
+        await this.setStateChangedAsync('info.connection', !stale, true);
+
+        // budget = feed-in + what our own running devices draw - reserve
+        const feedIn = this.feedInW ?? 0;
+        let budget = stale ? -Infinity : feedIn;
+        for (const c of this.consumers.values()) {
+            if (c.automatik && c.isOn) {
+                budget += this.drawOf(c);
+            }
+        }
+        budget += this.batteryCorrection();
+        budget -= this.cfg.reserveW;
+
+        // build input for allocator
+        const list = [];
+        for (const c of this.consumers.values()) {
+            if (!c.automatik) {
+                continue;
+            }
+            const sinceChange = now - c.changedAt;
+            list.push({
+                key: c.cfg.key,
+                powerW: c.cfg.powerW,
+                priority: c.cfg.priority,
+                allowed: c.freigabe && !stale,
+                reasonNotAllowed: stale ? 'Zählerwert veraltet' : 'keine Freigabe',
+                isOn: c.isOn,
+                locked: c.isOn && c.freigabe && !stale && sinceChange < c.cfg.minOnMs,
+                blocked: !c.isOn && sinceChange < c.cfg.minOffMs,
+                eligible: !c.isOn && c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs,
+            });
+        }
+
+        const tol = this.cfg.toleranceW;
+        const raw = allocate(list, budget, tol, 'raw').result;
+        // start / reset on-delay timers
+        for (const item of list) {
+            const c = this.rt(item.key);
+            if (!c.isOn) {
+                if (raw[item.key].on) {
+                    c.pendingOnSince = c.pendingOnSince ?? now;
+                } else {
+                    c.pendingOnSince = null;
+                }
+                item.eligible = c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs;
+            }
+        }
+        const eff = allocate(list, budget, tol, 'effective');
+        const onlyOn = allocate(list, budget, tol, 'onlyOn').result;
+
+        /** @type {Array<[ConsumerRt, string]>} */
+        const toOff = [];
+        /** @type {Array<[ConsumerRt, string]>} */
+        const toOn = [];
+        for (const item of list) {
+            const c = this.rt(item.key);
+            const want = eff.result[item.key];
+            if (want.on && !c.isOn) {
+                toOn.push([c, want.reason]);
+            } else if (!want.on && c.isOn) {
+                if (!item.allowed) {
+                    toOff.push([c, want.reason]);
+                } else if (onlyOn[item.key].on) {
+                    toOff.push([c, 'verdrängt durch Verbraucher mit höherer Priorität']);
+                } else {
+                    c.pendingOffSince = c.pendingOffSince ?? now;
+                    if (now - c.pendingOffSince >= this.cfg.offDelayMs) {
+                        toOff.push([c, want.reason]);
+                    } else {
+                        await this.setGrund(c, 'Ausschaltverzögerung');
+                    }
+                }
+            } else {
+                if (want.on) {
+                    c.pendingOffSince = null;
+                }
+                let reason = want.reason;
+                if (!want.on && c.pendingOnSince !== null && item.allowed && raw[item.key].on) {
+                    const left = Math.ceil((this.cfg.onDelayMs - (now - c.pendingOnSince)) / 1000);
+                    reason = `Einschaltverzögerung (${left} s)`;
+                }
+                await this.setGrund(c, reason);
+                await this.setStateChangedAsync(`verbraucher.${c.cfg.key}.aktiv`, c.isOn, true);
+            }
+        }
+
+        // switch off first, then on (avoids short over-consumption on swaps)
+        for (const [c, reason] of toOff) {
+            await this.switchConsumer(c, false, reason);
+        }
+        for (const [c, reason] of toOn) {
+            await this.switchConsumer(c, true, reason);
+        }
+
+        for (const c of this.consumers.values()) {
+            if (!c.automatik) {
+                await this.setGrund(c, 'Automatik aus');
+                await this.setStateChangedAsync(`verbraucher.${c.cfg.key}.aktiv`, false, true);
+            }
+        }
+
+        if (!stale) {
+            this.stufe = calcStufe(feedIn / 1000, this.stufe);
+            await this.setStateChangedAsync('ueberschuss', Math.round(feedIn), true);
+            await this.setStateChangedAsync('verfuegbar', Math.round(budget), true);
+            await this.setStateChangedAsync('rest', Math.round(eff.remaining), true);
+            await this.setStateChangedAsync('stufe', this.stufe, true);
+        }
+        await this.writeSummary();
+    }
+
+    /**
+     * Store and write the reason of a consumer.
+     *
+     * @param {ConsumerRt} c consumer
+     * @param {string} text reason
+     */
+    async setGrund(c, text) {
+        c.grund = text;
+        await this.setStateChangedAsync(`verbraucher.${c.cfg.key}.grund`, text, true);
+    }
+
+    /** Write VIS-friendly summary states. */
+    async writeSummary() {
+        let verteilt = 0;
+        let anzahl = 0;
+        const rows = [];
+        for (const c of this.consumers.values()) {
+            const managedOn = c.automatik && c.isOn;
+            const draw = c.isOn ? this.drawOf(c) : 0;
+            if (managedOn) {
+                verteilt += draw;
+                anzahl++;
+            }
+            const base = `verbraucher.${c.cfg.key}`;
+            await this.setStateChangedAsync(`${base}.leistungAktuell`, Math.round(draw), true);
+            await this.setStateChangedAsync(`${base}.laufzeitHeute`, Math.floor(c.onTodayMs / 60000), true);
+            await this.setStateChangedAsync(`${base}.einschaltungenHeute`, c.switchesToday, true);
+            rows.push({
+                name: c.cfg.name,
+                prioritaet: c.cfg.priority,
+                leistung: c.cfg.powerW,
+                leistungAktuell: Math.round(draw),
+                automatik: c.automatik,
+                freigabe: c.freigabe,
+                an: c.isOn,
+                grund: c.grund,
+                laufzeitHeute: Math.floor(c.onTodayMs / 60000),
+            });
+        }
+        rows.sort((a, b) => a.prioritaet - b.prioritaet);
+        await this.setStateChangedAsync('verteilt', Math.round(verteilt), true);
+        await this.setStateChangedAsync('anzahlAktiv', anzahl, true);
+        await this.setStateChangedAsync('uebersicht', JSON.stringify(rows), true);
+    }
+
+    /**
+     * Runtime info of a consumer that is known to exist.
+     *
+     * @param {string} key consumer key
+     * @returns {ConsumerRt} runtime info
+     */
+    rt(key) {
+        return /** @type {ConsumerRt} */ (this.consumers.get(key));
+    }
+
+    drawOf(c) {
+        if (c.cfg.powerId && Number.isFinite(c.measuredW)) {
+            return c.measuredW;
+        }
+        return c.cfg.powerW;
+    }
+
+    async switchConsumer(c, on, reason) {
+        this.log.info(`${c.cfg.name}: ${on ? 'EIN' : 'AUS'} (${reason})`);
+        c.isOn = on;
+        c.changedAt = Date.now();
+        c.pendingOnSince = null;
+        c.pendingOffSince = null;
+        if (on) {
+            c.switchesToday++;
+        }
+        const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        await this.setStateAsync('letzteAktion', `${time} ${c.cfg.name} ${on ? 'EIN' : 'AUS'} (${reason})`, true);
+        await this.setForeignStateAsync(c.cfg.switchId, on, false);
+        await this.setStateAsync(`verbraucher.${c.cfg.key}.aktiv`, on, true);
+        await this.setGrund(c, reason);
+    }
+
+    onUnload(callback) {
+        try {
+            if (this.timer) {
+                this.clearInterval(this.timer);
+            }
+        } finally {
+            callback();
+        }
+    }
+}
+
+/**
+ * Normalize the instance configuration.
+ *
+ * @param {Record<string, any>} c native config
+ */
+function buildCfg(c) {
+    return {
+        meterId: (c.meterId || '').trim(),
+        meterUnit: c.meterUnit === 'W' ? 'W' : 'kW',
+        meterSign: c.meterSign === 'positiveImport' ? 'positiveImport' : 'positiveFeedIn',
+        reserveW: num(c.reserveW, 0),
+        toleranceW: num(c.toleranceW, 0),
+        onDelayMs: num(c.onDelaySec, 60) * 1000,
+        offDelayMs: num(c.offDelaySec, 30) * 1000,
+        intervalMs: Math.max(1, num(c.intervalSec, 5)) * 1000,
+        staleMs: num(c.staleSec, 300) * 1000,
+        batteryPowerId: (c.batteryPowerId || '').trim(),
+        batteryUnit: c.batteryUnit === 'W' ? 'W' : 'kW',
+        batterySign: c.batterySign === 'positiveDischarge' ? 'positiveDischarge' : 'positiveCharge',
+        batteryMode: c.batteryMode === 'consumersFirst' ? 'consumersFirst' : 'batteryFirst',
+        batterySocId: (c.batterySocId || '').trim(),
+        batteryMinSoc: num(c.batteryMinSoc, 80),
+    };
+}
+
+/**
+ * Local date as YYYY-MM-DD.
+ *
+ * @param {number} ts timestamp
+ * @returns {string} day
+ */
+function dayOf(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+/**
+ * Number with default.
+ *
+ * @param {any} v value
+ * @param {number} def default
+ * @returns {number} number
+ */
+function num(v, def) {
+    const n = Number(v);
+    return v === '' || v === null || v === undefined || !Number.isFinite(n) ? def : n;
+}
+
+function isTruthy(v) {
+    return v === true || v === 1 || v === 'true' || v === 'on' || v === 'ON';
+}
+
+if (require.main !== module) {
+    module.exports = options => new Energiemanager(options);
+} else {
+    new Energiemanager();
+}

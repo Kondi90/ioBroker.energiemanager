@@ -1,0 +1,130 @@
+{
+    "common": {
+        "name": "energiemanager",
+        "version": "0.1.0",
+        "news": {
+            "0.1.0": {
+                "en": "initial release",
+                "de": "Erste Version",
+                "ru": "initial release",
+                "pt": "initial release",
+                "nl": "initial release",
+                "fr": "initial release",
+                "it": "initial release",
+                "es": "initial release",
+                "pl": "initial release",
+                "uk": "initial release",
+                "zh-cn": "initial release"
+            }
+        },
+        "titleLang": {
+            "en": "Energy manager (PV surplus)",
+            "de": "Energiemanager (PV-Überschuss)",
+            "ru": "Energy manager (PV surplus)",
+            "pt": "Energy manager (PV surplus)",
+            "nl": "Energy manager (PV surplus)",
+            "fr": "Energy manager (PV surplus)",
+            "it": "Energy manager (PV surplus)",
+            "es": "Energy manager (PV surplus)",
+            "pl": "Energy manager (PV surplus)",
+            "uk": "Energy manager (PV surplus)",
+            "zh-cn": "Energy manager (PV surplus)"
+        },
+        "desc": {
+            "en": "Distributes PV surplus to consumers by priority",
+            "de": "Verteilt PV-Überschuss nach Priorität auf Verbraucher",
+            "ru": "Distributes PV surplus to consumers by priority",
+            "pt": "Distributes PV surplus to consumers by priority",
+            "nl": "Distributes PV surplus to consumers by priority",
+            "fr": "Distributes PV surplus to consumers by priority",
+            "it": "Distributes PV surplus to consumers by priority",
+            "es": "Distributes PV surplus to consumers by priority",
+            "pl": "Distributes PV surplus to consumers by priority",
+            "uk": "Distributes PV surplus to consumers by priority",
+            "zh-cn": "Distributes PV surplus to consumers by priority"
+        },
+        "authors": [
+            "Dominik"
+        ],
+        "keywords": [
+            "pv",
+            "surplus",
+            "energy",
+            "ueberschuss"
+        ],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "energiemanager.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/Kondi90/ioBroker.energiemanager/main/admin/energiemanager.png",
+        "readme": "https://github.com/Kondi90/ioBroker.energiemanager/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "energy",
+        "compact": true,
+        "connectionType": "local",
+        "dataSource": "push",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.0.23"
+            }
+        ]
+    },
+    "native": {
+        "meterId": "sun2000.0.meter.activePower",
+        "meterUnit": "kW",
+        "meterSign": "positiveFeedIn",
+        "reserveW": 100,
+        "toleranceW": 200,
+        "onDelaySec": 60,
+        "offDelaySec": 30,
+        "intervalSec": 5,
+        "staleSec": 300,
+        "consumers": [],
+        "batteryPowerId": "",
+        "batteryUnit": "kW",
+        "batterySign": "positiveCharge",
+        "batteryMode": "batteryFirst",
+        "batterySocId": "",
+        "batteryMinSoc": 80
+    },
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": "Information"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": {
+                    "en": "Meter value up to date",
+                    "de": "Zählerwert aktuell"
+                },
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        }
+    ]
+}
