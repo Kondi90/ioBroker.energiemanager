@@ -41,6 +41,9 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `verbraucher.<name>.automatik` | **Du**: Soll der Adapter das Gerät steuern? Beim Ausschalten schaltet er das Gerät einmal aus, danach fasst er es nicht mehr an. |
 | `verbraucher.<name>.freigabe` | **Deine Scripts**: Sind die Bedingungen erfüllt (Wasser kalt, anwesend, Laufzeit übrig …)? Bei `false` wird das Gerät sofort ausgeschaltet (auch während der Mindestlaufzeit). |
 | `verbraucher.<name>.anforderung` | **Du/Scripts**: Sofort einschalten, unabhängig von Überschuss und Freigabe (z. B. Saugroboter an trüben Tagen). Beim Wechsel auf `false` wird das Gerät ausgeschaltet; danach darf der Überschuss es wieder einschalten (mit Einschaltverzögerung und Mindestpause). |
+| `verbraucher.<name>.anforderungMinuten` | **Du/Scripts**: Anforderung für X Minuten, z. B. `60`. Der Adapter setzt `anforderung` auf `true` und beendet sie nach Ablauf selbst – auch nach einem Neustart von ioBroker oder des Scripts. `0` beendet die Anforderung sofort. |
+| `verbraucher.<name>.anforderungBis` | Endzeit der zeitgesteuerten Anforderung (Zeitstempel, 0 = keine) |
+| `verbraucher.<name>.maxLaufzeitHeute` | Max. Laufzeit pro Tag aus der Tabelle in Sekunden (0 = unbegrenzt) |
 | `verbraucher.<name>.aktiv` | Vom Adapter eingeschaltet |
 | `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist (z. B. „offline“, wenn der Online-DP false ist) |
 | `verbraucher.<name>.leistungAktuell` | Aktuelle Leistung (gemessen, sonst laut Konfiguration), 0 wenn aus |
@@ -60,6 +63,12 @@ Optionale Spalte in der Tabelle, z. B. `alias.0.Steckdosen.Steckdose_5.alive`. I
 
 `anforderung = true` schaltet den Verbraucher sofort ein, unabhängig von Überschuss und Freigabe. Wechselt sie auf `false`, schaltet der Adapter das Gerät aus. Danach darf die Überschusslogik es normal wieder einschalten.
 Für Geräte, die nicht hart ausgeschaltet werden dürfen (Saugroboter), lässt dein Script `anforderung` so lange auf `true`, bis das Gerät wieder in der Station ist.
+
+**Mit Dauer:** Schreib die Minuten in `anforderungMinuten` (z. B. 120 für den E-Scooter). Der Adapter merkt sich die Endzeit in `anforderungBis` und beendet die Anforderung selbst. Das übersteht Neustarts, anders als eine Verzögerung im Script. Wird `anforderung` direkt auf `true` gesetzt, läuft sie ohne Ende wie bisher.
+
+## Max. Laufzeit pro Tag
+
+Optionale Spalte in der Tabelle (Minuten). Ist `laufzeitHeute` erreicht, schaltet der Adapter das Gerät aus und gibt es bis Mitternacht nicht mehr frei. Auch eine laufende Anforderung wird dann beendet. Leer oder 0 = unbegrenzt, alles wie bisher.
 
 `automatik = false` bedeutet dagegen: Der Adapter fasst das Gerät gar nicht an.
 
@@ -116,6 +125,10 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.4.0 (2026-12-06)
+* (Dominik) Neuer Datenpunkt `anforderungMinuten`: Anforderung mit Dauer, endet von selbst (übersteht Neustarts)
+* (Dominik) Neue Spalte „Max. Laufzeit pro Tag“: Tageslimit pro Verbraucher
+
 ### 0.3.0 (2026-12-04)
 * (Dominik) Optionale Spalte Online-Datenpunkt: ausgesteckte/offline Geräte werden übersprungen
 * (Dominik) Wird `automatik` oder `anforderung` ausgeschaltet, schaltet der Adapter das Gerät einmal aus

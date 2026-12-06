@@ -34,5 +34,6 @@
     "Consumers first from SoC (%)": "Consumers first from SoC (%)",
     "Min. runtime (s)": "Min. runtime (s)",
     "Min. pause (s)": "Min. pause (s)",
-    "Online state (optional)": "Online state (optional)"
+    "Online state (optional)": "Online state (optional)",
+    "Max. runtime per day (min, empty = unlimited)": "Max. runtime per day (min, empty = unlimited)"
 }

@@ -14,6 +14,7 @@ const { allocate, calcStufe, toKey } = require('./lib/allocator');
  * @property {number} priority 1 = highest
  * @property {number} minOnMs minimum runtime
  * @property {number} minOffMs minimum pause
+ * @property {number} maxPerDayMs maximum runtime per day (0 = unlimited)
  */
 /**
  * @typedef {object} ConsumerRt
@@ -30,6 +31,7 @@ const { allocate, calcStufe, toKey } = require('./lib/allocator');
  * @property {string} grund current reason
  * @property {boolean} anforderung external request (forced on)
  * @property {boolean} online value of onlineId (true if not configured)
+ * @property {number} anforderungBis end of a timed request (ms, 0 = none)
  */
 
 class Energiemanager extends utils.Adapter {
@@ -81,6 +83,7 @@ class Energiemanager extends utils.Adapter {
         this.subscribeStates('verbraucher.*.automatik');
         this.subscribeStates('verbraucher.*.freigabe');
         this.subscribeStates('verbraucher.*.anforderung');
+        this.subscribeStates('verbraucher.*.anforderungMinuten');
 
         if (this.cfg.batteryPowerId) {
             this.subscribeForeignStates(this.cfg.batteryPowerId);
@@ -170,6 +173,7 @@ class Energiemanager extends utils.Adapter {
                 priority: rowIndex,
                 minOnMs: secOrMin(raw.minOnSec, raw.minOnMin) * 1000,
                 minOffMs: secOrMin(raw.minOffSec, raw.minOffMin) * 1000,
+                maxPerDayMs: Math.max(0, num(raw.maxLaufzeitMin, 0)) * 60000,
             };
             await this.createConsumerObjects(cfg);
 
@@ -179,6 +183,7 @@ class Energiemanager extends utils.Adapter {
             const pw = cfg.powerId ? await this.getForeignStateAsync(cfg.powerId) : null;
             const anf = await this.getStateAsync(`verbraucher.${key}.anforderung`);
             const onl = cfg.onlineId ? await this.getForeignStateAsync(cfg.onlineId) : null;
+            const bis = await this.getStateAsync(`verbraucher.${key}.anforderungBis`);
 
             this.consumers.set(key, {
                 cfg,
@@ -194,6 +199,7 @@ class Energiemanager extends utils.Adapter {
                 pendingOffSince: null,
                 anforderung: anf ? !!anf.val : false,
                 online: onl ? isOnline(onl.val) : true,
+                anforderungBis: anf && anf.val && bis && typeof bis.val === 'number' ? bis.val : 0,
             });
             this.subscribeForeignStates(cfg.switchId);
             if (cfg.powerId) {
@@ -263,6 +269,32 @@ class Energiemanager extends utils.Adapter {
                 write: true,
                 def: false,
             },
+            anforderungMinuten: {
+                name: 'Anforderung für X Minuten (0 = Anforderung beenden)',
+                type: 'number',
+                role: 'level',
+                unit: 'min',
+                min: 0,
+                read: true,
+                write: true,
+                def: 0,
+            },
+            anforderungBis: {
+                name: 'Zeitgesteuerte Anforderung endet um (0 = ohne Ende)',
+                type: 'number',
+                role: 'value.time',
+                read: true,
+                write: false,
+                def: 0,
+            },
+            maxLaufzeitHeute: {
+                name: 'Max. Laufzeit pro Tag laut Konfiguration (0 = unbegrenzt)',
+                type: 'number',
+                role: 'value.interval',
+                unit: 's',
+                read: true,
+                write: false,
+            },
             aktiv: {
                 name: 'Vom Energiemanager eingeschaltet',
                 type: 'boolean',
@@ -319,6 +351,7 @@ class Energiemanager extends utils.Adapter {
         }
         await this.setStateAsync(`${base}.leistung`, cfg.powerW, true);
         await this.setStateAsync(`${base}.prioritaet`, cfg.priority, true);
+        await this.setStateAsync(`${base}.maxLaufzeitHeute`, Math.round(cfg.maxPerDayMs / 1000), true);
         const frei = await this.getStateAsync(`${base}.freigabe`);
         if (!frei || frei.val === null) {
             await this.setStateAsync(`${base}.freigabe`, true, true);
@@ -377,11 +410,25 @@ class Energiemanager extends utils.Adapter {
             if (field === 'anforderung') {
                 const was = c.anforderung;
                 c.anforderung = !!state.val;
+                // written by a user/script: plain request without end time
+                if (!state.ack && c.anforderungBis) {
+                    c.anforderungBis = 0;
+                    this.setState(`verbraucher.${key}.anforderungBis`, 0, true);
+                }
                 // request ended: switch off once; surplus logic may switch on again later
-                if (was && !c.anforderung && c.isOn && c.automatik) {
-                    this.switchConsumer(c, false, 'Anforderung beendet').catch(e =>
-                        this.log.error(`Ausschalten fehlgeschlagen: ${e.message}`),
-                    );
+                if (was && !c.anforderung) {
+                    this.endRequestOff(c, 'Anforderung beendet');
+                }
+            }
+            if (field === 'anforderungMinuten') {
+                if (state.ack) {
+                    return;
+                }
+                const min = Number(state.val);
+                if (Number.isFinite(min) && min > 0) {
+                    this.startTimedRequest(c, min);
+                } else {
+                    this.endRequest(c, 'Anforderung beendet');
                 }
             }
             if (!state.ack) {
@@ -408,6 +455,65 @@ class Energiemanager extends utils.Adapter {
                 c.measuredW = state.val != null ? Number(state.val) : null;
             }
         }
+    }
+
+    /**
+     * Start a request that ends by itself after some minutes (survives restarts).
+     *
+     * @param {ConsumerRt} c consumer
+     * @param {number} minutes duration
+     */
+    startTimedRequest(c, minutes) {
+        const base = `verbraucher.${c.cfg.key}`;
+        c.anforderung = true;
+        c.anforderungBis = Date.now() + Math.round(minutes * 60000);
+        this.setState(`${base}.anforderung`, true, true);
+        this.setState(`${base}.anforderungBis`, c.anforderungBis, true);
+        const bis = new Date(c.anforderungBis).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        this.log.info(`${c.cfg.name}: Anforderung für ${minutes} min (bis ${bis})`);
+    }
+
+    /**
+     * End a request (timed or not) and switch the device off once.
+     *
+     * @param {ConsumerRt} c consumer
+     * @param {string} reason log text
+     */
+    endRequest(c, reason) {
+        const base = `verbraucher.${c.cfg.key}`;
+        const was = c.anforderung;
+        c.anforderung = false;
+        c.anforderungBis = 0;
+        this.setState(`${base}.anforderung`, false, true);
+        this.setState(`${base}.anforderungBis`, 0, true);
+        this.setState(`${base}.anforderungMinuten`, 0, true);
+        if (was) {
+            this.endRequestOff(c, reason);
+        }
+    }
+
+    /**
+     * Switch off once after a request ended; surplus logic may switch on again later.
+     *
+     * @param {ConsumerRt} c consumer
+     * @param {string} reason reason
+     */
+    endRequestOff(c, reason) {
+        if (c.isOn && c.automatik) {
+            this.switchConsumer(c, false, reason).catch(e =>
+                this.log.error(`Ausschalten fehlgeschlagen: ${e.message}`),
+            );
+        }
+    }
+
+    /**
+     * True if the daily runtime limit is reached.
+     *
+     * @param {ConsumerRt} c consumer
+     * @returns {boolean} limit reached
+     */
+    limitReached(c) {
+        return c.cfg.maxPerDayMs > 0 && c.onTodayMs >= c.cfg.maxPerDayMs;
     }
 
     handleMeter(state) {
@@ -492,6 +598,15 @@ class Energiemanager extends utils.Adapter {
         }
         this.day = today;
         this.lastTick = now;
+
+        // timed requests that expired / requests stopped by the daily limit
+        for (const c of this.consumers.values()) {
+            if (c.anforderung && c.anforderungBis && now >= c.anforderungBis) {
+                this.endRequest(c, 'Anforderungsdauer abgelaufen');
+            } else if (c.anforderung && this.limitReached(c)) {
+                this.endRequest(c, 'Tageslimit erreicht');
+            }
+        }
         const stale = this.feedInW === null || (this.cfg.staleMs > 0 && now - this.lastMeterTs > this.cfg.staleMs);
         await this.setStateChangedAsync('info.connection', !stale, true);
 
@@ -513,17 +628,24 @@ class Energiemanager extends utils.Adapter {
                 continue;
             }
             const sinceChange = now - c.changedAt;
+            const limit = this.limitReached(c);
             list.push({
                 key: c.cfg.key,
                 powerW: c.cfg.powerW,
                 priority: c.cfg.priority,
-                allowed: c.freigabe && c.online && !stale,
-                reasonNotAllowed: !c.online ? 'offline' : stale ? 'Zählerwert veraltet' : 'keine Freigabe',
+                allowed: c.freigabe && c.online && !stale && !limit,
+                reasonNotAllowed: !c.online
+                    ? 'offline'
+                    : stale
+                      ? 'Zählerwert veraltet'
+                      : limit
+                        ? 'Tageslimit erreicht'
+                        : 'keine Freigabe',
                 isOn: c.isOn,
-                locked: c.isOn && c.freigabe && c.online && !stale && sinceChange < c.cfg.minOnMs,
+                locked: c.isOn && c.freigabe && c.online && !stale && !limit && sinceChange < c.cfg.minOnMs,
                 blocked: !c.isOn && sinceChange < c.cfg.minOffMs,
                 eligible: !c.isOn && c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs,
-                forced: c.anforderung && c.online,
+                forced: c.anforderung && c.online && !limit,
             });
         }
 
@@ -640,10 +762,12 @@ class Energiemanager extends utils.Adapter {
                 automatik: c.automatik,
                 freigabe: c.freigabe,
                 anforderung: c.anforderung,
+                anforderungBis: c.anforderungBis,
                 online: c.online,
                 an: c.isOn,
                 grund: c.grund,
                 laufzeitHeute: Math.floor(c.onTodayMs / 1000),
+                maxLaufzeitHeute: Math.round(c.cfg.maxPerDayMs / 1000),
             });
         }
         rows.sort((a, b) => a.prioritaet - b.prioritaet);

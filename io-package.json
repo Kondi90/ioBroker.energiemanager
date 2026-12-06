@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "news": {
+            "0.4.0": {
+                "en": "Timed request (anforderungMinuten) and max. runtime per day",
+                "de": "Anforderung mit Dauer (anforderungMinuten) und max. Laufzeit pro Tag",
+                "ru": "Timed request (anforderungMinuten) and max. runtime per day",
+                "pt": "Timed request (anforderungMinuten) and max. runtime per day",
+                "nl": "Timed request (anforderungMinuten) and max. runtime per day",
+                "fr": "Timed request (anforderungMinuten) and max. runtime per day",
+                "it": "Timed request (anforderungMinuten) and max. runtime per day",
+                "es": "Timed request (anforderungMinuten) and max. runtime per day",
+                "pl": "Timed request (anforderungMinuten) and max. runtime per day",
+                "uk": "Timed request (anforderungMinuten) and max. runtime per day",
+                "zh-cn": "Timed request (anforderungMinuten) and max. runtime per day"
+            },
             "0.3.0": {
                 "en": "Optional online state: offline devices are skipped",
                 "de": "Optionaler Online-Datenpunkt: offline Geräte werden übersprungen",
