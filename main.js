@@ -410,10 +410,13 @@ class Energiemanager extends utils.Adapter {
             if (field === 'anforderung') {
                 const was = c.anforderung;
                 c.anforderung = !!state.val;
-                // written by a user/script: plain request without end time
-                if (!state.ack && c.anforderungBis) {
+                // written by a user/script: plain request without end time, or request cancelled
+                if (!state.ack && (c.anforderungBis || !c.anforderung)) {
                     c.anforderungBis = 0;
                     this.setState(`verbraucher.${key}.anforderungBis`, 0, true);
+                    if (!c.anforderung) {
+                        this.setState(`verbraucher.${key}.anforderungMinuten`, 0, true);
+                    }
                 }
                 // request ended: switch off once; surplus logic may switch on again later
                 if (was && !c.anforderung) {
