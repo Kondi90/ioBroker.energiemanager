@@ -25,6 +25,8 @@ export default [
         // you may disable some 'jsdoc' warnings - but using jsdoc is highly recommended
         // as this improves maintainability. jsdoc warnings will not block build process.
         rules: {
+            // JSDoc types are needed for the type check of plain JS files
+            'jsdoc/check-tag-names': ['warn', { typed: false }],
             // 'jsdoc/require-jsdoc': 'off',
             // 'jsdoc/require-param': 'off',
             // 'jsdoc/require-param-description': 'off',

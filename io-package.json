@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.6.0",
+        "version": "0.6.1",
         "news": {
+            "0.6.1": {
+                "en": "Cleanup: removed fallback to old minute columns, README, lint",
+                "de": "Aufgeräumt: Rückfall auf alte Minuten-Spalten entfernt, README, Lint",
+                "ru": "Cleanup: removed fallback to old minute columns, README, lint",
+                "pt": "Cleanup: removed fallback to old minute columns, README, lint",
+                "nl": "Cleanup: removed fallback to old minute columns, README, lint",
+                "fr": "Cleanup: removed fallback to old minute columns, README, lint",
+                "it": "Cleanup: removed fallback to old minute columns, README, lint",
+                "es": "Cleanup: removed fallback to old minute columns, README, lint",
+                "pl": "Cleanup: removed fallback to old minute columns, README, lint",
+                "uk": "Cleanup: removed fallback to old minute columns, README, lint",
+                "zh-cn": "Cleanup: removed fallback to old minute columns, README, lint"
+            },
             "0.6.0": {
                 "en": "Switch-on margin per device (optional table column)",
                 "de": "Einschalt-Reserve pro Gerät (optionale Spalte in der Tabelle)",

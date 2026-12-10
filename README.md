@@ -1,13 +1,6 @@
 ![Logo](admin/energiemanager.png)
 # ioBroker.energiemanager
 
-[![NPM version](https://img.shields.io/npm/v/iobroker.energiemanager.svg)](https://www.npmjs.com/package/iobroker.energiemanager)
-[![Downloads](https://img.shields.io/npm/dm/iobroker.energiemanager.svg)](https://www.npmjs.com/package/iobroker.energiemanager)
-![Number of Installations](https://iobroker.live/badges/energiemanager-installed.svg)
-![Current version in stable repository](https://iobroker.live/badges/energiemanager-stable.svg)
-
-[![NPM](https://nodei.co/npm/iobroker.energiemanager.png?downloads=true)](https://nodei.co/npm/iobroker.energiemanager/)
-
 **Tests:** ![Test and Release](https://github.com/Kondi90/ioBroker.energiemanager/workflows/Test%20and%20Release/badge.svg)
 
 ## Energiemanager (PV-Überschuss) für ioBroker
@@ -74,24 +67,21 @@ Optionale Spalte in der Tabelle (Minuten). Ist `laufzeitHeute` erreicht, schalte
 
 `automatik = false` bedeutet dagegen: Der Adapter fasst das Gerät gar nicht an.
 
-## Scripts umbauen (Beispiel Heizstab)
+## Beispiel-Scripts (Blockly)
 
-Vorher hat das Script bei „Stufe ≥ 6 und Wasser kalt“ das Relais geschaltet. Jetzt setzt es nur noch die Freigabe:
+Im Ordner `examples/` liegen Blockly-Scripts, die zeigen, wie die gerätespezifische Logik mit dem Adapter zusammenspielt. Importieren über den Script-Editor (Blockly → Importieren).
 
-```js
-const ist  = 'wolf.0.hg1_t.7';
-const soll = '0_userdata.0.Heizung.Heizstab_Warmwasser_Temperatur';
-const hyst = '0_userdata.0.Heizung.Heizstab_Warmwasser_Hysterese';
-const frei = 'energiemanager.0.verbraucher.heizstab.freigabe';
+| Datei | Was das Script macht |
+|---|---|
+| `heizstab-freigabe.xml` | Freigabe für den Heizstab über Ist-/Solltemperatur mit Hysterese |
+| `luftentfeuchter.xml` | Keller-Entfeuchter: Freigabe (Fehler, Anwesenheit, Tageslaufzeit), Werte beim Einschalten setzen |
+| `luftentfeuchter-bad.xml` | Bad-Entfeuchter: wie Keller, dazu `anforderung` → 60 min per `anforderungMinuten` |
+| `e-scooter.xml` | `anforderung` ohne Dauer → 120 min per `anforderungMinuten` |
+| `telefon-laden.xml` | Um 13 Uhr Anforderung, falls noch keine 150 min geladen (Tageslimit in der Tabelle) |
+| `staubsauger.xml` | Anforderung beim Saugen oder Akku unter 30 %, sonst Laden nur bei Überschuss |
+| `whirlpool.xml` | Hilfs-DP `EM_Ein` → FILTER/HEAT in der richtigen Reihenfolge, Urlaubsmodus nur Filter (max. 3 h/Tag) |
 
-on({ id: [ist, soll, hyst], change: 'ne' }, () => {
-    const t = getState(ist).val, s = getState(soll).val, h = getState(hyst).val;
-    if (t >= s) setState(frei, false);
-    else if (t < s - h) setState(frei, true);
-});
-```
-
-Für Anwesenheit beim Heizlüfter genauso: `setState('energiemanager.0.verbraucher.heizluefter.freigabe', anwesend)`.
+Grundregel: Der Adapter schaltet nur Ein/Aus nach Überschuss und Priorität. Bedingungen wie Temperatur, Anwesenheit oder Laufzeitgrenzen setzen deine Scripts über `freigabe`. „Muss jetzt laufen“ setzen sie über `anforderung` bzw. `anforderungMinuten`.
 
 ## Installation
 
@@ -127,6 +117,9 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.6.1 (2026-12-10)
+* (Dominik) Aufgeräumt: Rückfall auf alte Minuten-Spalten aus 0.1.0 entfernt, README (Badges, Beispiel-Scripts), Lint-Warnungen
+
 ### 0.6.0 (2026-12-10)
 * (Dominik) Einschalt-Reserve optional pro Gerät in der Tabelle
 

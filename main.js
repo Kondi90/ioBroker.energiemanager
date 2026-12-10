@@ -174,8 +174,8 @@ class Energiemanager extends utils.Adapter {
                 onlineId: raw.onlineId ? String(raw.onlineId).trim() : '',
                 powerW: num(raw.powerW, 0),
                 priority: rowIndex,
-                minOnMs: secOrMin(raw.minOnSec, raw.minOnMin) * 1000,
-                minOffMs: secOrMin(raw.minOffSec, raw.minOffMin) * 1000,
+                minOnMs: Math.max(0, num(raw.minOnSec, 0)) * 1000,
+                minOffMs: Math.max(0, num(raw.minOffSec, 0)) * 1000,
                 maxPerDayMs: Math.max(0, num(raw.maxLaufzeitMin, 0)) * 60000,
                 onMarginW:
                     raw.onMarginW === undefined || raw.onMarginW === null || raw.onMarginW === ''
@@ -866,11 +866,11 @@ class Energiemanager extends utils.Adapter {
 /**
  * Normalize the instance configuration.
  *
- * @param {Record<string, any>} c native config
+ * @param {Record<string, unknown>} c native config
  */
 function buildCfg(c) {
     return {
-        meterId: (c.meterId || '').trim(),
+        meterId: String(c.meterId || '').trim(),
         meterUnit: c.meterUnit === 'W' ? 'W' : 'kW',
         meterSign: c.meterSign === 'positiveImport' ? 'positiveImport' : 'positiveFeedIn',
         reserveW: num(c.reserveW, 0),
@@ -881,27 +881,13 @@ function buildCfg(c) {
         offDelayMs: num(c.offDelaySec, 30) * 1000,
         intervalMs: Math.max(1, num(c.intervalSec, 5)) * 1000,
         staleMs: num(c.staleSec, 300) * 1000,
-        batteryPowerId: (c.batteryPowerId || '').trim(),
+        batteryPowerId: String(c.batteryPowerId || '').trim(),
         batteryUnit: c.batteryUnit === 'W' ? 'W' : 'kW',
         batterySign: c.batterySign === 'positiveDischarge' ? 'positiveDischarge' : 'positiveCharge',
         batteryMode: c.batteryMode === 'consumersFirst' ? 'consumersFirst' : 'batteryFirst',
-        batterySocId: (c.batterySocId || '').trim(),
+        batterySocId: String(c.batterySocId || '').trim(),
         batteryMinSoc: num(c.batteryMinSoc, 80),
     };
-}
-
-/**
- * Seconds from the new config field, falling back to old minute fields (<= 0.1.0).
- *
- * @param {any} sec value in seconds
- * @param {any} min old value in minutes
- * @returns {number} seconds
- */
-function secOrMin(sec, min) {
-    if (sec !== undefined && sec !== null && sec !== '') {
-        return num(sec, 0);
-    }
-    return num(min, 0) * 60;
 }
 
 /**
@@ -918,7 +904,7 @@ function dayOf(ts) {
 /**
  * Number with default.
  *
- * @param {any} v value
+ * @param {unknown} v value
  * @param {number} def default
  * @returns {number} number
  */
@@ -930,7 +916,7 @@ function num(v, def) {
 /**
  * Online value: false/0/'false'/'offline' = offline, everything else online.
  *
- * @param {any} v state value
+ * @param {unknown} v state value
  * @returns {boolean} online
  */
 function isOnline(v) {
