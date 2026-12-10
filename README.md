@@ -28,7 +28,6 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `ueberschuss` | Einspeisung in W (positiv = Einspeisung) |
 | `verfuegbar` | Verteilbares Budget in W |
 | `rest` | Was nach der Verteilung übrig bleibt |
-| `stufe` | Stufe 0–8, berechnet wie im alten Script (für VIS oder alte Scripts) |
 | `verteilt` | Summe der Leistung aller vom Adapter eingeschalteten Verbraucher (W) |
 | `anzahlAktiv` | Anzahl der vom Adapter eingeschalteten Verbraucher |
 | `uebersicht` | Alle Verbraucher als JSON (Name, Priorität, Leistung, an/aus, Grund, Laufzeit) – z. B. für ein JSON-Table-Widget in der VIS |
@@ -117,6 +116,9 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.6.2 (2026-12-10)
+* (Dominik) Datenpunkt `stufe` entfernt (wird beim Start gelöscht)
+
 ### 0.6.1 (2026-12-10)
 * (Dominik) Aufgeräumt: Rückfall auf alte Minuten-Spalten aus 0.1.0 entfernt, README (Badges, Beispiel-Scripts), Lint-Warnungen
 

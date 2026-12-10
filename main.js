@@ -1,7 +1,7 @@
 'use strict';
 
 const utils = require('@iobroker/adapter-core');
-const { allocate, calcStufe, toKey } = require('./lib/allocator');
+const { allocate, toKey } = require('./lib/allocator');
 
 /**
  * @typedef {object} ConsumerCfg
@@ -56,7 +56,6 @@ class Energiemanager extends utils.Adapter {
         this.lastMeterTs = 0;
         /** @type {Array<{ts: number, v: number}>} */
         this.meterSamples = [];
-        this.stufe = 0;
         this.timer = null;
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', this.onStateChange.bind(this));
@@ -79,8 +78,8 @@ class Energiemanager extends utils.Adapter {
         await this.createGlobalStates();
         await this.setupConsumers(Array.isArray(this.config.consumers) ? this.config.consumers : []);
 
-        const st = await this.getStateAsync('stufe');
-        this.stufe = st && typeof st.val === 'number' ? st.val : 0;
+        // removed in 0.6.2
+        await this.delObjectAsync('stufe').catch(() => undefined);
 
         this.subscribeForeignStates(this.cfg.meterId);
         this.subscribeStates('verbraucher.*.automatik');
@@ -122,13 +121,6 @@ class Energiemanager extends utils.Adapter {
                 role: 'value.power',
             },
             rest: { name: 'Nach Verteilung übrig', type: 'number', unit: 'W', role: 'value.power' },
-            stufe: {
-                name: 'Überschuss-Stufe 0–8 (kompatibel zum alten Script)',
-                type: 'number',
-                role: 'value',
-                min: 0,
-                max: 8,
-            },
             verteilt: {
                 name: 'Leistung der vom Energiemanager eingeschalteten Verbraucher',
                 type: 'number',
@@ -761,11 +753,9 @@ class Energiemanager extends utils.Adapter {
         }
 
         if (!stale) {
-            this.stufe = calcStufe(feedIn / 1000, this.stufe);
             await this.setStateChangedAsync('ueberschuss', Math.round(feedIn), true);
             await this.setStateChangedAsync('verfuegbar', Math.round(budget), true);
             await this.setStateChangedAsync('rest', Math.round(eff.remaining), true);
-            await this.setStateChangedAsync('stufe', this.stufe, true);
         }
         await this.writeSummary();
     }

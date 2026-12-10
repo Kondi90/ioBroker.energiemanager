@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.6.1",
+        "version": "0.6.2",
         "news": {
+            "0.6.2": {
+                "en": "Removed state stufe (deleted on start)",
+                "de": "Datenpunkt stufe entfernt (wird beim Start gelöscht)",
+                "ru": "Removed state stufe (deleted on start)",
+                "pt": "Removed state stufe (deleted on start)",
+                "nl": "Removed state stufe (deleted on start)",
+                "fr": "Removed state stufe (deleted on start)",
+                "it": "Removed state stufe (deleted on start)",
+                "es": "Removed state stufe (deleted on start)",
+                "pl": "Removed state stufe (deleted on start)",
+                "uk": "Removed state stufe (deleted on start)",
+                "zh-cn": "Removed state stufe (deleted on start)"
+            },
             "0.6.1": {
                 "en": "Cleanup: removed fallback to old minute columns, README, lint",
                 "de": "Aufgeräumt: Rückfall auf alte Minuten-Spalten entfernt, README, Lint",
