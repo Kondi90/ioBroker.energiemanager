@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.6.2",
+        "version": "0.7.0",
         "news": {
+            "0.7.0": {
+                "en": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "de": "maxLaufzeitHeute jetzt in Minuten und per Script/VIS änderbar",
+                "ru": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "pt": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "nl": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "fr": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "it": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "es": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "pl": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "uk": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
+                "zh-cn": "maxLaufzeitHeute now in minutes and writable by scripts/VIS"
+            },
             "0.6.2": {
                 "en": "Removed state stufe (deleted on start)",
                 "de": "Datenpunkt stufe entfernt (wird beim Start gelöscht)",

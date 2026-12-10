@@ -37,7 +37,7 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `verbraucher.<name>.anforderung` | **Du/Scripts**: Sofort einschalten, unabhängig von Überschuss und Freigabe (z. B. Saugroboter an trüben Tagen). Beim Wechsel auf `false` wird das Gerät ausgeschaltet; danach darf der Überschuss es wieder einschalten (mit Einschaltverzögerung und Mindestpause). |
 | `verbraucher.<name>.anforderungMinuten` | **Du/Scripts**: Anforderung für X Minuten, z. B. `60`. Der Adapter setzt `anforderung` auf `true` und beendet sie nach Ablauf selbst – auch nach einem Neustart von ioBroker oder des Scripts. `0` beendet die Anforderung sofort. |
 | `verbraucher.<name>.anforderungBis` | Endzeit der zeitgesteuerten Anforderung (Zeitstempel, 0 = keine) |
-| `verbraucher.<name>.maxLaufzeitHeute` | Max. Laufzeit pro Tag aus der Tabelle in Sekunden (0 = unbegrenzt) |
+| `verbraucher.<name>.maxLaufzeitHeute` | **Du/Scripts**: Max. Laufzeit pro Tag in Minuten (0 = unbegrenzt). Startwert aus der Tabelle, per Script/VIS änderbar, wirkt sofort. |
 | `verbraucher.<name>.aktiv` | Vom Adapter eingeschaltet |
 | `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist (z. B. „offline“, wenn der Online-DP false ist) |
 | `verbraucher.<name>.leistungAktuell` | Aktuelle Leistung (gemessen, sonst laut Konfiguration), 0 wenn aus |
@@ -63,6 +63,8 @@ Für Geräte, die nicht hart ausgeschaltet werden dürfen (Saugroboter), lässt 
 ## Max. Laufzeit pro Tag
 
 Optionale Spalte in der Tabelle (Minuten). Ist `laufzeitHeute` erreicht, schaltet der Adapter das Gerät aus und gibt es bis Mitternacht nicht mehr frei. Auch eine laufende Anforderung wird dann beendet. Leer oder 0 = unbegrenzt, alles wie bisher.
+
+Der Wert landet in `verbraucher.<name>.maxLaufzeitHeute` (Minuten). Den kannst du per Script oder VIS ändern, er wirkt sofort und bleibt auch nach einem Neustart erhalten. Änderst du später den Wert in der Tabelle, gilt wieder der Tabellenwert.
 
 `automatik = false` bedeutet dagegen: Der Adapter fasst das Gerät gar nicht an.
 
@@ -116,6 +118,9 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.7.0 (2026-12-10)
+* (Dominik) `maxLaufzeitHeute` ist jetzt in Minuten und per Script/VIS änderbar (Startwert aus der Tabelle)
+
 ### 0.6.2 (2026-12-10)
 * (Dominik) Datenpunkt `stufe` entfernt (wird beim Start gelöscht)
 

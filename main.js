@@ -33,6 +33,7 @@ const { allocate, toKey } = require('./lib/allocator');
  * @property {boolean} anforderung external request (forced on)
  * @property {boolean} online value of onlineId (true if not configured)
  * @property {number} anforderungBis end of a timed request (ms, 0 = none)
+ * @property {number} maxPerDayMs current daily limit (ms, 0 = unlimited), changeable via state
  */
 
 class Energiemanager extends utils.Adapter {
@@ -86,6 +87,7 @@ class Energiemanager extends utils.Adapter {
         this.subscribeStates('verbraucher.*.freigabe');
         this.subscribeStates('verbraucher.*.anforderung');
         this.subscribeStates('verbraucher.*.anforderungMinuten');
+        this.subscribeStates('verbraucher.*.maxLaufzeitHeute');
 
         if (this.cfg.batteryPowerId) {
             this.subscribeForeignStates(this.cfg.batteryPowerId);
@@ -174,7 +176,7 @@ class Energiemanager extends utils.Adapter {
                         ? null
                         : Math.max(0, num(raw.onMarginW, 0)),
             };
-            await this.createConsumerObjects(cfg);
+            const maxMin = await this.createConsumerObjects(cfg);
 
             const auto = await this.getStateAsync(`verbraucher.${key}.automatik`);
             const frei = await this.getStateAsync(`verbraucher.${key}.freigabe`);
@@ -199,6 +201,7 @@ class Energiemanager extends utils.Adapter {
                 anforderung: anf ? !!anf.val : false,
                 online: onl ? isOnline(onl.val) : true,
                 anforderungBis: anf && anf.val && bis && typeof bis.val === 'number' ? bis.val : 0,
+                maxPerDayMs: maxMin * 60000,
             });
             this.subscribeForeignStates(cfg.switchId);
             if (cfg.powerId) {
@@ -235,6 +238,12 @@ class Energiemanager extends utils.Adapter {
         return 0;
     }
 
+    /**
+     * Create the states of a consumer.
+     *
+     * @param {ConsumerCfg} cfg consumer configuration
+     * @returns {Promise<number>} current daily limit in minutes
+     */
     async createConsumerObjects(cfg) {
         const base = `verbraucher.${cfg.key}`;
         await this.setObjectNotExistsAsync('verbraucher', {
@@ -287,12 +296,13 @@ class Energiemanager extends utils.Adapter {
                 def: 0,
             },
             maxLaufzeitHeute: {
-                name: 'Max. Laufzeit pro Tag laut Konfiguration (0 = unbegrenzt)',
+                name: 'Max. Laufzeit pro Tag (0 = unbegrenzt), änderbar per Script/VIS',
                 type: 'number',
-                role: 'value.interval',
-                unit: 's',
+                role: 'level',
+                unit: 'min',
+                min: 0,
                 read: true,
-                write: false,
+                write: true,
             },
             aktiv: {
                 name: 'Vom Energiemanager eingeschaltet',
@@ -350,7 +360,6 @@ class Energiemanager extends utils.Adapter {
         }
         await this.setStateAsync(`${base}.leistung`, cfg.powerW, true);
         await this.setStateAsync(`${base}.prioritaet`, cfg.priority, true);
-        await this.setStateAsync(`${base}.maxLaufzeitHeute`, Math.round(cfg.maxPerDayMs / 1000), true);
         const frei = await this.getStateAsync(`${base}.freigabe`);
         if (!frei || frei.val === null) {
             await this.setStateAsync(`${base}.freigabe`, true, true);
@@ -363,6 +372,30 @@ class Energiemanager extends utils.Adapter {
         if (!auto || auto.val === null) {
             await this.setStateAsync(`${base}.automatik`, false, true);
         }
+        return this.initMaxLaufzeit(cfg);
+    }
+
+    /**
+     * Daily limit: the table value applies on first start and whenever it is changed in the table.
+     * In between, a value written by a script/VIS to maxLaufzeitHeute wins (also after restarts).
+     *
+     * @param {ConsumerCfg} cfg consumer configuration
+     * @returns {Promise<number>} current limit in minutes (0 = unlimited)
+     */
+    async initMaxLaufzeit(cfg) {
+        const id = `verbraucher.${cfg.key}.maxLaufzeitHeute`;
+        const tableMin = Math.round(cfg.maxPerDayMs / 60000);
+        const obj = await this.getObjectAsync(id);
+        const st = await this.getStateAsync(id);
+        const lastTable = obj && obj.native ? obj.native.tableMin : undefined;
+        // migrate from <= 0.6.x (value was in seconds, not writable)
+        const valid = st && typeof st.val === 'number' && obj && obj.native && 'tableMin' in obj.native;
+        if (!valid || lastTable !== tableMin) {
+            await this.extendObjectAsync(id, { native: { tableMin } });
+            await this.setStateAsync(id, tableMin, true);
+            return tableMin;
+        }
+        return Math.max(0, num(st.val, 0));
     }
 
     // ------------------------------------------------------------------ events
@@ -421,6 +454,17 @@ class Energiemanager extends utils.Adapter {
                 if (was && !c.anforderung) {
                     this.endRequestOff(c, 'Anforderung beendet');
                 }
+            }
+            if (field === 'maxLaufzeitHeute') {
+                if (state.ack) {
+                    return;
+                }
+                const min = Math.max(0, num(state.val, 0));
+                c.maxPerDayMs = min * 60000;
+                this.log.info(`${c.cfg.name}: max. Laufzeit pro Tag = ${min ? `${min} min` : 'unbegrenzt'}`);
+                this.setState(id, min, true);
+                this.evaluate();
+                return;
             }
             if (field === 'anforderungMinuten') {
                 if (state.ack) {
@@ -515,7 +559,7 @@ class Energiemanager extends utils.Adapter {
      * @returns {boolean} limit reached
      */
     limitReached(c) {
-        return c.cfg.maxPerDayMs > 0 && c.onTodayMs >= c.cfg.maxPerDayMs;
+        return c.maxPerDayMs > 0 && c.onTodayMs >= c.maxPerDayMs;
     }
 
     handleMeter(state) {
@@ -800,7 +844,7 @@ class Energiemanager extends utils.Adapter {
                 an: c.isOn,
                 grund: c.grund,
                 laufzeitHeute: Math.floor(c.onTodayMs / 1000),
-                maxLaufzeitHeute: Math.round(c.cfg.maxPerDayMs / 1000),
+                maxLaufzeitHeute: Math.round(c.maxPerDayMs / 60000),
             });
         }
         rows.sort((a, b) => a.prioritaet - b.prioritaet);
