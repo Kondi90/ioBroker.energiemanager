@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.5.0",
+        "version": "0.6.0",
         "news": {
+            "0.6.0": {
+                "en": "Switch-on margin per device (optional table column)",
+                "de": "Einschalt-Reserve pro Gerät (optionale Spalte in der Tabelle)",
+                "ru": "Switch-on margin per device (optional table column)",
+                "pt": "Switch-on margin per device (optional table column)",
+                "nl": "Switch-on margin per device (optional table column)",
+                "fr": "Switch-on margin per device (optional table column)",
+                "it": "Switch-on margin per device (optional table column)",
+                "es": "Switch-on margin per device (optional table column)",
+                "pl": "Switch-on margin per device (optional table column)",
+                "uk": "Switch-on margin per device (optional table column)",
+                "zh-cn": "Switch-on margin per device (optional table column)"
+            },
             "0.5.0": {
                 "en": "Flap protection: switch-on margin and smoothing of the surplus",
                 "de": "Schutz gegen häufiges Schalten: Einschalt-Reserve und Glättung des Überschusses",

@@ -180,6 +180,13 @@
                             "min": 0
                         },
                         {
+                            "type": "number",
+                            "attr": "onMarginW",
+                            "title": "Switch-on margin (W, empty = general)",
+                            "width": "8%",
+                            "min": 0
+                        },
+                        {
                             "type": "objectId",
                             "attr": "powerId",
                             "title": "Power measurement (optional, W)",

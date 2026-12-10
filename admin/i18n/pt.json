@@ -39,5 +39,6 @@
     "Switch-on margin (W)": "Switch-on margin (W)",
     "A device only switches on if the surplus exceeds its power by this amount (hysteresis)": "A device only switches on if the surplus exceeds its power by this amount (hysteresis)",
     "Smoothing of the surplus (s)": "Smoothing of the surplus (s)",
-    "Average of the meter over this time, 0 = off": "Average of the meter over this time, 0 = off"
+    "Average of the meter over this time, 0 = off": "Average of the meter over this time, 0 = off",
+    "Switch-on margin (W, empty = general)": "Switch-on margin (W, empty = general)"
 }

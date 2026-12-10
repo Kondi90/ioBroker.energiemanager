@@ -15,6 +15,7 @@ const { allocate, calcStufe, toKey } = require('./lib/allocator');
  * @property {number} minOnMs minimum runtime
  * @property {number} minOffMs minimum pause
  * @property {number} maxPerDayMs maximum runtime per day (0 = unlimited)
+ * @property {number|null} onMarginW own switch-on margin in W (null = general value)
  */
 /**
  * @typedef {object} ConsumerRt
@@ -176,6 +177,10 @@ class Energiemanager extends utils.Adapter {
                 minOnMs: secOrMin(raw.minOnSec, raw.minOnMin) * 1000,
                 minOffMs: secOrMin(raw.minOffSec, raw.minOffMin) * 1000,
                 maxPerDayMs: Math.max(0, num(raw.maxLaufzeitMin, 0)) * 60000,
+                onMarginW:
+                    raw.onMarginW === undefined || raw.onMarginW === null || raw.onMarginW === ''
+                        ? null
+                        : Math.max(0, num(raw.onMarginW, 0)),
             };
             await this.createConsumerObjects(cfg);
 
@@ -682,6 +687,7 @@ class Energiemanager extends utils.Adapter {
                 blocked: !c.isOn && sinceChange < c.cfg.minOffMs,
                 eligible: !c.isOn && c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs,
                 forced: c.anforderung && c.online && !limit,
+                onMarginW: c.cfg.onMarginW,
             });
         }
 
