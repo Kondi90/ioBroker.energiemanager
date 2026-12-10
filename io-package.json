@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "news": {
+            "0.5.0": {
+                "en": "Flap protection: switch-on margin and smoothing of the surplus",
+                "de": "Schutz gegen häufiges Schalten: Einschalt-Reserve und Glättung des Überschusses",
+                "ru": "Flap protection: switch-on margin and smoothing of the surplus",
+                "pt": "Flap protection: switch-on margin and smoothing of the surplus",
+                "nl": "Flap protection: switch-on margin and smoothing of the surplus",
+                "fr": "Flap protection: switch-on margin and smoothing of the surplus",
+                "it": "Flap protection: switch-on margin and smoothing of the surplus",
+                "es": "Flap protection: switch-on margin and smoothing of the surplus",
+                "pl": "Flap protection: switch-on margin and smoothing of the surplus",
+                "uk": "Flap protection: switch-on margin and smoothing of the surplus",
+                "zh-cn": "Flap protection: switch-on margin and smoothing of the surplus"
+            },
             "0.4.0": {
                 "en": "Timed request (anforderungMinuten) and max. runtime per day",
                 "de": "Anforderung mit Dauer (anforderungMinuten) und max. Laufzeit pro Tag",
@@ -142,6 +155,8 @@
         "toleranceW": 200,
         "onDelaySec": 60,
         "offDelaySec": 30,
+        "onMarginW": 100,
+        "smoothSec": 60,
         "intervalSec": 5,
         "staleSec": 300,
         "consumers": [],

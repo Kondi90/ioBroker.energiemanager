@@ -35,5 +35,9 @@
     "Min. runtime (s)": "Min. Laufzeit (s)",
     "Min. pause (s)": "Min. Pause (s)",
     "Online state (optional)": "Online-Datenpunkt (optional)",
-    "Max. runtime per day (min, empty = unlimited)": "Max. Laufzeit pro Tag (min, leer = unbegrenzt)"
+    "Max. runtime per day (min, empty = unlimited)": "Max. Laufzeit pro Tag (min, leer = unbegrenzt)",
+    "Switch-on margin (W)": "Einschalt-Reserve (W)",
+    "A device only switches on if the surplus exceeds its power by this amount (hysteresis)": "Ein Gerät wird erst eingeschaltet, wenn der Überschuss seine Leistung um diesen Wert übersteigt (Hysterese)",
+    "Smoothing of the surplus (s)": "Glättung des Überschusses (s)",
+    "Average of the meter over this time, 0 = off": "Mittelwert des Zählers über diese Zeit, 0 = aus"
 }

@@ -53,6 +53,8 @@ class Energiemanager extends utils.Adapter {
         this.lastTick = Date.now();
         this.day = dayOf(Date.now());
         this.lastMeterTs = 0;
+        /** @type {Array<{ts: number, v: number}>} */
+        this.meterSamples = [];
         this.stufe = 0;
         this.timer = null;
         this.on('ready', this.onReady.bind(this));
@@ -532,6 +534,37 @@ class Energiemanager extends utils.Adapter {
         }
         this.feedInW = v;
         this.lastMeterTs = state.ts || Date.now();
+        this.meterSamples.push({ ts: this.lastMeterTs, v });
+        const keep = this.lastMeterTs - this.cfg.smoothMs;
+        while (this.meterSamples.length > 1 && this.meterSamples[0].ts < keep) {
+            this.meterSamples.shift();
+        }
+    }
+
+    /**
+     * Feed-in averaged over the smoothing window (time-weighted), so short clouds don't cause switching.
+     *
+     * @param {number} now current time
+     * @returns {number} feed-in in W
+     */
+    smoothedFeedIn(now) {
+        const last = this.feedInW ?? 0;
+        if (this.cfg.smoothMs <= 0 || this.meterSamples.length < 2) {
+            return last;
+        }
+        const from = now - this.cfg.smoothMs;
+        let sum = 0;
+        let dur = 0;
+        for (let k = 0; k < this.meterSamples.length; k++) {
+            const s = this.meterSamples[k];
+            const start = Math.max(s.ts, from);
+            const end = k + 1 < this.meterSamples.length ? this.meterSamples[k + 1].ts : now;
+            if (end > start) {
+                sum += s.v * (end - start);
+                dur += end - start;
+            }
+        }
+        return dur > 0 ? sum / dur : last;
     }
 
     handleBattery(state) {
@@ -614,7 +647,7 @@ class Energiemanager extends utils.Adapter {
         await this.setStateChangedAsync('info.connection', !stale, true);
 
         // budget = feed-in + what our own running devices draw - reserve
-        const feedIn = this.feedInW ?? 0;
+        const feedIn = this.smoothedFeedIn(now);
         let budget = stale ? -Infinity : feedIn;
         for (const c of this.consumers.values()) {
             if (c.automatik && c.isOn && c.online) {
@@ -653,7 +686,8 @@ class Energiemanager extends utils.Adapter {
         }
 
         const tol = this.cfg.toleranceW;
-        const raw = allocate(list, budget, tol, 'raw').result;
+        const margin = this.cfg.onMarginW;
+        const raw = allocate(list, budget, tol, 'raw', margin).result;
         // start / reset on-delay timers
         for (const item of list) {
             const c = this.rt(item.key);
@@ -666,8 +700,8 @@ class Energiemanager extends utils.Adapter {
                 item.eligible = c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs;
             }
         }
-        const eff = allocate(list, budget, tol, 'effective');
-        const onlyOn = allocate(list, budget, tol, 'onlyOn').result;
+        const eff = allocate(list, budget, tol, 'effective', margin);
+        const onlyOn = allocate(list, budget, tol, 'onlyOn', margin).result;
 
         /** @type {Array<[ConsumerRt, string]>} */
         const toOff = [];
@@ -835,6 +869,8 @@ function buildCfg(c) {
         meterSign: c.meterSign === 'positiveImport' ? 'positiveImport' : 'positiveFeedIn',
         reserveW: num(c.reserveW, 0),
         toleranceW: num(c.toleranceW, 0),
+        onMarginW: Math.max(0, num(c.onMarginW, 100)),
+        smoothMs: Math.max(0, num(c.smoothSec, 60)) * 1000,
         onDelayMs: num(c.onDelaySec, 60) * 1000,
         offDelayMs: num(c.offDelaySec, 30) * 1000,
         intervalMs: Math.max(1, num(c.intervalSec, 5)) * 1000,

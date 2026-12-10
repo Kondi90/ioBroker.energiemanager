@@ -22,6 +22,8 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
    Beispiel: Heizlüfter (1000 W) läuft, Einspeisung 1200 W, also Budget 2200 W, und der Heizstab (2000 W) passt. Dann geht der Heizlüfter aus und der Heizstab an. Ausgeschaltet wird immer zuerst, eingeschaltet danach.
 4. **Einschaltverzögerung**: Der Überschuss muss so lange reichen, bevor eingeschaltet wird.
    **Ausschaltverzögerung**: Fehlt der Überschuss, wird erst nach dieser Zeit ausgeschaltet. Bei Verdrängung oder fehlender Freigabe wird sofort ausgeschaltet.
+   **Einschalt-Reserve** (Standard 100 W): Ein ausgeschaltetes Gerät braucht so viel mehr Überschuss als seine Leistung, ein laufendes darf bis zur Toleranz aus dem Netz ziehen. Dieser Abstand (Hysterese) verhindert Hin- und Herschalten am Schwellpunkt.
+   **Glättung** (Standard 60 s): Der Adapter rechnet mit dem Mittelwert des Zählers über diese Zeit statt mit dem letzten Einzelwert. 0 = aus.
 5. **Mindestlaufzeit und Mindestpause** pro Gerät verhindern schnelles Takten. Fehlt die Freigabe, schaltet das Gerät trotzdem sofort aus.
 6. **Batterie (optional, Reiter „Batterie“)**: Entladung zieht der Adapter immer vom Budget ab, damit Verbraucher nicht aus der Batterie laufen. Ladeleistung zählt nur dann als Überschuss, wenn „Verbraucher zuerst“ gewählt ist und der Ladestand den Mindest-SoC erreicht hat.
 7. Kommt länger kein Zählerwert (einstellbar), werden alle Automatik-Verbraucher ausgeschaltet.
@@ -125,6 +127,10 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.5.0 (2026-12-10)
+* (Dominik) Schutz gegen häufiges Schalten: Einschalt-Reserve (Hysterese) und Glättung des Überschusses
+* (Dominik) Anforderung wegnehmen setzt auch `anforderungMinuten` und `anforderungBis` zurück
+
 ### 0.4.0 (2026-12-06)
 * (Dominik) Neuer Datenpunkt `anforderungMinuten`: Anforderung mit Dauer, endet von selbst (übersteht Neustarts)
 * (Dominik) Neue Spalte „Max. Laufzeit pro Tag“: Tageslimit pro Verbraucher
