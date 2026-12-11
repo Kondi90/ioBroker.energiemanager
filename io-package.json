@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.7.0",
+        "version": "0.8.0",
         "news": {
+            "0.8.0": {
+                "en": "New per-device option: request despite daily limit",
+                "de": "Neue Option pro Gerät: Anforderung trotz Tageslimit",
+                "ru": "New per-device option: request despite daily limit",
+                "pt": "New per-device option: request despite daily limit",
+                "nl": "New per-device option: request despite daily limit",
+                "fr": "New per-device option: request despite daily limit",
+                "it": "New per-device option: request despite daily limit",
+                "es": "New per-device option: request despite daily limit",
+                "pl": "New per-device option: request despite daily limit",
+                "uk": "New per-device option: request despite daily limit",
+                "zh-cn": "New per-device option: request despite daily limit"
+            },
             "0.7.0": {
                 "en": "maxLaufzeitHeute now in minutes and writable by scripts/VIS",
                 "de": "maxLaufzeitHeute jetzt in Minuten und per Script/VIS änderbar",

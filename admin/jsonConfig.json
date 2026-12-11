@@ -187,6 +187,13 @@
                             "min": 0
                         },
                         {
+                            "type": "checkbox",
+                            "attr": "requestIgnoresLimit",
+                            "title": "Request despite daily limit",
+                            "width": "5%",
+                            "default": false
+                        },
+                        {
                             "type": "objectId",
                             "attr": "powerId",
                             "title": "Power measurement (optional, W)",

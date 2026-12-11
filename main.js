@@ -16,6 +16,7 @@ const { allocate, toKey } = require('./lib/allocator');
  * @property {number} minOffMs minimum pause
  * @property {number} maxPerDayMs maximum runtime per day (0 = unlimited)
  * @property {number|null} onMarginW own switch-on margin in W (null = general value)
+ * @property {boolean} requestIgnoresLimit a request (anforderung) runs even if the daily limit is reached
  */
 /**
  * @typedef {object} ConsumerRt
@@ -175,6 +176,7 @@ class Energiemanager extends utils.Adapter {
                     raw.onMarginW === undefined || raw.onMarginW === null || raw.onMarginW === ''
                         ? null
                         : Math.max(0, num(raw.onMarginW, 0)),
+                requestIgnoresLimit: raw.requestIgnoresLimit === true,
             };
             const maxMin = await this.createConsumerObjects(cfg);
 
@@ -680,7 +682,7 @@ class Energiemanager extends utils.Adapter {
         for (const c of this.consumers.values()) {
             if (c.anforderung && c.anforderungBis && now >= c.anforderungBis) {
                 this.endRequest(c, 'Anforderungsdauer abgelaufen');
-            } else if (c.anforderung && this.limitReached(c)) {
+            } else if (c.anforderung && this.limitReached(c) && !c.cfg.requestIgnoresLimit) {
                 this.endRequest(c, 'Tageslimit erreicht');
             }
         }
@@ -722,7 +724,7 @@ class Energiemanager extends utils.Adapter {
                 locked: c.isOn && c.freigabe && c.online && !stale && !limit && sinceChange < c.cfg.minOnMs,
                 blocked: !c.isOn && sinceChange < c.cfg.minOffMs,
                 eligible: !c.isOn && c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs,
-                forced: c.anforderung && c.online && !limit,
+                forced: c.anforderung && c.online && (!limit || c.cfg.requestIgnoresLimit),
                 onMarginW: c.cfg.onMarginW,
             });
         }

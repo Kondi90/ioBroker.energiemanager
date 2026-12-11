@@ -62,7 +62,7 @@ Für Geräte, die nicht hart ausgeschaltet werden dürfen (Saugroboter), lässt 
 
 ## Max. Laufzeit pro Tag
 
-Optionale Spalte in der Tabelle (Minuten). Ist `laufzeitHeute` erreicht, schaltet der Adapter das Gerät aus und gibt es bis Mitternacht nicht mehr frei. Auch eine laufende Anforderung wird dann beendet. Leer oder 0 = unbegrenzt, alles wie bisher.
+Optionale Spalte in der Tabelle (Minuten). Ist `laufzeitHeute` erreicht, schaltet der Adapter das Gerät aus und gibt es bis Mitternacht nicht mehr frei. Auch eine laufende Anforderung wird dann beendet, außer bei Geräten mit Haken **Anforderung trotz Tageslimit** (z. B. Bad-Entfeuchter nach dem Duschen). Dort läuft eine Anforderung weiter bzw. startet trotzdem, nur die Überschuss-Automatik bleibt am Limit gesperrt. Leer oder 0 = unbegrenzt, alles wie bisher.
 
 Der Wert landet in `verbraucher.<name>.maxLaufzeitHeute` (Minuten). Den kannst du per Script oder VIS ändern, er wirkt sofort und bleibt auch nach einem Neustart erhalten. Änderst du später den Wert in der Tabelle, gilt wieder der Tabellenwert.
 
@@ -118,6 +118,9 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.8.0 (2026-12-11)
+* (Dominik) Neuer Haken pro Gerät „Anforderung trotz Tageslimit“
+
 ### 0.7.0 (2026-12-10)
 * (Dominik) `maxLaufzeitHeute` ist jetzt in Minuten und per Script/VIS änderbar (Startwert aus der Tabelle)
 

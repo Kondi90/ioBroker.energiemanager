@@ -39,5 +39,6 @@
     "A device only switches on if the surplus exceeds its power by this amount (hysteresis)": "Ein Gerät wird erst eingeschaltet, wenn der Überschuss seine Leistung um diesen Wert übersteigt (Hysterese)",
     "Smoothing of the surplus (s)": "Glättung des Überschusses (s)",
     "Average of the meter over this time, 0 = off": "Mittelwert des Zählers über diese Zeit, 0 = aus",
-    "Switch-on margin (W, empty = general)": "Einschalt-Reserve (W, leer = allgemein)"
+    "Switch-on margin (W, empty = general)": "Einschalt-Reserve (W, leer = allgemein)",
+    "Request despite daily limit": "Anforderung trotz Tageslimit"
 }
