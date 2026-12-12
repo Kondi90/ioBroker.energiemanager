@@ -135,14 +135,14 @@
                             "type": "checkbox",
                             "attr": "enabled",
                             "title": "Active",
-                            "width": "5%",
+                            "width": "4%",
                             "default": true
                         },
                         {
                             "type": "text",
                             "attr": "name",
                             "title": "Name",
-                            "width": "13%",
+                            "width": "11%",
                             "filter": true
                         },
                         {
@@ -154,56 +154,62 @@
                         {
                             "type": "number",
                             "attr": "powerW",
-                            "title": "Power (W)",
-                            "width": "8%",
-                            "default": 1000
+                            "title": "Power W",
+                            "width": "6%",
+                            "default": 1000,
+                            "tooltip": "Nominal power in W (used if no measurement)"
                         },
                         {
                             "type": "number",
                             "attr": "minOnSec",
-                            "title": "Min. runtime (s)",
-                            "width": "8%",
-                            "default": 300
+                            "title": "Min. on s",
+                            "width": "6%",
+                            "default": 300,
+                            "tooltip": "Minimum runtime in seconds"
                         },
                         {
                             "type": "number",
                             "attr": "minOffSec",
-                            "title": "Min. pause (s)",
-                            "width": "8%",
-                            "default": 300
+                            "title": "Min. off s",
+                            "width": "6%",
+                            "default": 300,
+                            "tooltip": "Minimum pause in seconds"
                         },
                         {
                             "type": "number",
                             "attr": "maxLaufzeitMin",
-                            "title": "Max. runtime per day (min, empty = unlimited)",
-                            "width": "8%",
-                            "min": 0
+                            "title": "Max/day min",
+                            "width": "6%",
+                            "min": 0,
+                            "tooltip": "Max. runtime per day in minutes, empty = unlimited"
                         },
                         {
                             "type": "number",
                             "attr": "onMarginW",
-                            "title": "Switch-on margin (W, empty = general)",
-                            "width": "8%",
-                            "min": 0
+                            "title": "Margin W",
+                            "width": "6%",
+                            "min": 0,
+                            "tooltip": "Switch-on margin in W, empty = general value"
                         },
                         {
                             "type": "checkbox",
                             "attr": "requestIgnoresLimit",
-                            "title": "Request despite daily limit",
+                            "title": "Req. > limit",
                             "width": "5%",
-                            "default": false
+                            "default": false,
+                            "tooltip": "Request runs even if the daily limit is reached"
                         },
                         {
                             "type": "objectId",
                             "attr": "powerId",
                             "title": "Power measurement (optional, W)",
-                            "width": "15%"
+                            "width": "16%"
                         },
                         {
                             "type": "objectId",
                             "attr": "onlineId",
                             "title": "Online state (optional)",
-                            "width": "20%"
+                            "width": "16%"
                         }
                     ],
                     "useCardFor": [

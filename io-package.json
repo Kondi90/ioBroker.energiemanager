@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.8.0",
+        "version": "0.8.1",
         "news": {
+            "0.8.1": {
+                "en": "More compact consumer table",
+                "de": "Verbraucher-Tabelle kompakter",
+                "ru": "More compact consumer table",
+                "pt": "More compact consumer table",
+                "nl": "More compact consumer table",
+                "fr": "More compact consumer table",
+                "it": "More compact consumer table",
+                "es": "More compact consumer table",
+                "pl": "More compact consumer table",
+                "uk": "More compact consumer table",
+                "zh-cn": "More compact consumer table"
+            },
             "0.8.0": {
                 "en": "New per-device option: request despite daily limit",
                 "de": "Neue Option pro Gerät: Anforderung trotz Tageslimit",

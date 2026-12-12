@@ -118,6 +118,9 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.8.1 (2026-12-12)
+* (Dominik) Verbraucher-Tabelle kompakter: kurze Spaltenköpfe mit Erklärung als Tooltip, Breiten zusammen 100 %
+
 ### 0.8.0 (2026-12-11)
 * (Dominik) Neuer Haken pro Gerät „Anforderung trotz Tageslimit“
 
