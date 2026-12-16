@@ -46,5 +46,9 @@
     "Margin W": "Reserve W",
     "Switch-on margin in W, empty = general value": "Einschalt-Reserve in W, leer = allgemeiner Wert",
     "Req. > limit": "Anf. trotz Limit",
-    "Request runs even if the daily limit is reached": "Anforderung läuft auch, wenn das Tageslimit erreicht ist"
+    "Request runs even if the daily limit is reached": "Anforderung läuft auch, wenn das Tageslimit erreicht ist",
+    "Presence state (optional)": "Anwesenheits-Datenpunkt (optional)",
+    "true = someone at home. Only affects devices with the checkbox \"Only when present\"": "true = jemand zu Hause. Wirkt nur auf Geräte mit Haken „Nur anwesend“",
+    "Only present": "Nur anwesend",
+    "Surplus automation only when someone is at home (presence state in General)": "Überschuss-Automatik nur, wenn jemand zu Hause ist (Anwesenheits-Datenpunkt unter Allgemein)"
 }

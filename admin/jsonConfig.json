@@ -112,6 +112,15 @@
                     "xs": 12,
                     "sm": 6,
                     "md": 3
+                },
+                "presenceId": {
+                    "type": "objectId",
+                    "label": "Presence state (optional)",
+                    "help": "true = someone at home. Only affects devices with the checkbox \"Only when present\"",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6
                 }
             }
         },
@@ -142,14 +151,14 @@
                             "type": "text",
                             "attr": "name",
                             "title": "Name",
-                            "width": "11%",
+                            "width": "10%",
                             "filter": true
                         },
                         {
                             "type": "objectId",
                             "attr": "switchId",
                             "title": "Switch state",
-                            "width": "18%"
+                            "width": "17%"
                         },
                         {
                             "type": "number",
@@ -200,16 +209,24 @@
                             "tooltip": "Request runs even if the daily limit is reached"
                         },
                         {
+                            "type": "checkbox",
+                            "attr": "onlyWhenPresent",
+                            "title": "Only present",
+                            "tooltip": "Surplus automation only when someone is at home (presence state in General)",
+                            "width": "5%",
+                            "default": false
+                        },
+                        {
                             "type": "objectId",
                             "attr": "powerId",
                             "title": "Power measurement (optional, W)",
-                            "width": "16%"
+                            "width": "14%"
                         },
                         {
                             "type": "objectId",
                             "attr": "onlineId",
                             "title": "Online state (optional)",
-                            "width": "16%"
+                            "width": "15%"
                         }
                     ],
                     "useCardFor": [

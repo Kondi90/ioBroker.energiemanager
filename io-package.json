@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.8.1",
+        "version": "0.9.0",
         "news": {
+            "0.9.0": {
+                "en": "Presence state and per-device option \"only when present\"",
+                "de": "Anwesenheits-Datenpunkt und Option „Nur anwesend“ pro Gerät",
+                "ru": "Presence state and per-device option \"only when present\"",
+                "pt": "Presence state and per-device option \"only when present\"",
+                "nl": "Presence state and per-device option \"only when present\"",
+                "fr": "Presence state and per-device option \"only when present\"",
+                "it": "Presence state and per-device option \"only when present\"",
+                "es": "Presence state and per-device option \"only when present\"",
+                "pl": "Presence state and per-device option \"only when present\"",
+                "uk": "Presence state and per-device option \"only when present\"",
+                "zh-cn": "Presence state and per-device option \"only when present\""
+            },
             "0.8.1": {
                 "en": "More compact consumer table",
                 "de": "Verbraucher-Tabelle kompakter",
@@ -237,6 +250,7 @@
         "smoothSec": 60,
         "intervalSec": 5,
         "staleSec": 300,
+        "presenceId": "",
         "consumers": [],
         "batteryPowerId": "",
         "batteryUnit": "kW",

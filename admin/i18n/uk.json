@@ -46,5 +46,9 @@
     "Margin W": "Margin W",
     "Switch-on margin in W, empty = general value": "Switch-on margin in W, empty = general value",
     "Req. > limit": "Req. > limit",
-    "Request runs even if the daily limit is reached": "Request runs even if the daily limit is reached"
+    "Request runs even if the daily limit is reached": "Request runs even if the daily limit is reached",
+    "Presence state (optional)": "Presence state (optional)",
+    "true = someone at home. Only affects devices with the checkbox \"Only when present\"": "true = someone at home. Only affects devices with the checkbox \"Only when present\"",
+    "Only present": "Only present",
+    "Surplus automation only when someone is at home (presence state in General)": "Surplus automation only when someone is at home (presence state in General)"
 }

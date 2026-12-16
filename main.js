@@ -17,6 +17,7 @@ const { allocate, toKey } = require('./lib/allocator');
  * @property {number} maxPerDayMs maximum runtime per day (0 = unlimited)
  * @property {number|null} onMarginW own switch-on margin in W (null = general value)
  * @property {boolean} requestIgnoresLimit a request (anforderung) runs even if the daily limit is reached
+ * @property {boolean} onlyWhenPresent surplus automation only if someone is at home
  */
 /**
  * @typedef {object} ConsumerRt
@@ -56,6 +57,7 @@ class Energiemanager extends utils.Adapter {
         this.lastTick = Date.now();
         this.day = dayOf(Date.now());
         this.lastMeterTs = 0;
+        this.present = true;
         /** @type {Array<{ts: number, v: number}>} */
         this.meterSamples = [];
         this.timer = null;
@@ -90,6 +92,11 @@ class Energiemanager extends utils.Adapter {
         this.subscribeStates('verbraucher.*.anforderungMinuten');
         this.subscribeStates('verbraucher.*.maxLaufzeitHeute');
 
+        if (this.cfg.presenceId) {
+            this.subscribeForeignStates(this.cfg.presenceId);
+            const p = await this.getForeignStateAsync(this.cfg.presenceId);
+            this.present = p ? isTruthy(p.val) : true;
+        }
         if (this.cfg.batteryPowerId) {
             this.subscribeForeignStates(this.cfg.batteryPowerId);
             const b = await this.getForeignStateAsync(this.cfg.batteryPowerId);
@@ -177,6 +184,7 @@ class Energiemanager extends utils.Adapter {
                         ? null
                         : Math.max(0, num(raw.onMarginW, 0)),
                 requestIgnoresLimit: raw.requestIgnoresLimit === true,
+                onlyWhenPresent: raw.onlyWhenPresent === true,
             };
             const maxMin = await this.createConsumerObjects(cfg);
 
@@ -314,6 +322,14 @@ class Energiemanager extends utils.Adapter {
                 write: false,
             },
             grund: { name: 'Grund für aktuellen Zustand', type: 'string', role: 'text', read: true, write: false },
+            status: {
+                name: 'Status als Zahl für VIS',
+                type: 'number',
+                role: 'value',
+                read: true,
+                write: false,
+                states: STATUS,
+            },
             leistung: {
                 name: 'Leistung laut Konfiguration',
                 type: 'number',
@@ -419,6 +435,15 @@ class Energiemanager extends utils.Adapter {
         }
         if (this.cfg.batterySocId && id === this.cfg.batterySocId) {
             this.batterySoc = Number(state.val);
+            return;
+        }
+        if (this.cfg.presenceId && id === this.cfg.presenceId) {
+            const was = this.present;
+            this.present = isTruthy(state.val);
+            if (was !== this.present) {
+                this.log.info(`Anwesenheit: ${this.present ? 'jemand zu Hause' : 'niemand zu Hause'}`);
+                this.evaluate();
+            }
             return;
         }
 
@@ -708,20 +733,23 @@ class Energiemanager extends utils.Adapter {
             }
             const sinceChange = now - c.changedAt;
             const limit = this.limitReached(c);
+            const absent = c.cfg.onlyWhenPresent && !this.present;
             list.push({
                 key: c.cfg.key,
                 powerW: c.cfg.powerW,
                 priority: c.cfg.priority,
-                allowed: c.freigabe && c.online && !stale && !limit,
+                allowed: c.freigabe && c.online && !stale && !limit && !absent,
                 reasonNotAllowed: !c.online
                     ? 'offline'
                     : stale
                       ? 'Zählerwert veraltet'
                       : limit
                         ? 'Tageslimit erreicht'
-                        : 'keine Freigabe',
+                        : absent
+                          ? 'niemand zu Hause'
+                          : 'keine Freigabe',
                 isOn: c.isOn,
-                locked: c.isOn && c.freigabe && c.online && !stale && !limit && sinceChange < c.cfg.minOnMs,
+                locked: c.isOn && c.freigabe && c.online && !stale && !limit && !absent && sinceChange < c.cfg.minOnMs,
                 blocked: !c.isOn && sinceChange < c.cfg.minOffMs,
                 eligible: !c.isOn && c.pendingOnSince !== null && now - c.pendingOnSince >= this.cfg.onDelayMs,
                 forced: c.anforderung && c.online && (!limit || c.cfg.requestIgnoresLimit),
@@ -817,6 +845,34 @@ class Energiemanager extends utils.Adapter {
         await this.setStateChangedAsync(`verbraucher.${c.cfg.key}.grund`, text, true);
     }
 
+    /**
+     * Numeric status for VIS (see STATUS).
+     *
+     * @param {ConsumerRt} c consumer
+     * @returns {number} status
+     */
+    statusOf(c) {
+        if (!c.automatik) {
+            return 0;
+        }
+        if (!c.online) {
+            return 3;
+        }
+        if (c.isOn) {
+            return c.anforderung ? 7 : 1;
+        }
+        if (c.cfg.onlyWhenPresent && !this.present) {
+            return 4;
+        }
+        if (this.limitReached(c)) {
+            return 5;
+        }
+        if (!c.freigabe) {
+            return 6;
+        }
+        return 2;
+    }
+
     /** Write VIS-friendly summary states. */
     async writeSummary() {
         let verteilt = 0;
@@ -831,6 +887,8 @@ class Energiemanager extends utils.Adapter {
             }
             const base = `verbraucher.${c.cfg.key}`;
             await this.setStateChangedAsync(`${base}.leistungAktuell`, Math.round(draw), true);
+            const status = this.statusOf(c);
+            await this.setStateChangedAsync(`${base}.status`, status, true);
             await this.setStateChangedAsync(`${base}.laufzeitHeute`, Math.floor(c.onTodayMs / 1000), true);
             await this.setStateChangedAsync(`${base}.einschaltungenHeute`, c.switchesToday, true);
             rows.push({
@@ -845,6 +903,7 @@ class Energiemanager extends utils.Adapter {
                 online: c.online,
                 an: c.isOn,
                 grund: c.grund,
+                status,
                 laufzeitHeute: Math.floor(c.onTodayMs / 1000),
                 maxLaufzeitHeute: Math.round(c.maxPerDayMs / 60000),
             });
@@ -899,6 +958,18 @@ class Energiemanager extends utils.Adapter {
     }
 }
 
+/** Values of verbraucher.<name>.status */
+const STATUS = {
+    0: 'Automatik aus',
+    1: 'Läuft (Überschuss)',
+    2: 'Wartet auf Überschuss',
+    3: 'Offline',
+    4: 'Niemand zu Hause',
+    5: 'Tageslimit erreicht',
+    6: 'Keine Freigabe',
+    7: 'Läuft (Anforderung)',
+};
+
 /**
  * Normalize the instance configuration.
  *
@@ -917,6 +988,7 @@ function buildCfg(c) {
         offDelayMs: num(c.offDelaySec, 30) * 1000,
         intervalMs: Math.max(1, num(c.intervalSec, 5)) * 1000,
         staleMs: num(c.staleSec, 300) * 1000,
+        presenceId: String(c.presenceId || '').trim(),
         batteryPowerId: String(c.batteryPowerId || '').trim(),
         batteryUnit: c.batteryUnit === 'W' ? 'W' : 'kW',
         batterySign: c.batterySign === 'positiveDischarge' ? 'positiveDischarge' : 'positiveCharge',

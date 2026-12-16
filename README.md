@@ -40,6 +40,7 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `verbraucher.<name>.maxLaufzeitHeute` | **Du/Scripts**: Max. Laufzeit pro Tag in Minuten (0 = unbegrenzt). Startwert aus der Tabelle, per Script/VIS änderbar, wirkt sofort. |
 | `verbraucher.<name>.aktiv` | Vom Adapter eingeschaltet |
 | `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist (z. B. „offline“, wenn der Online-DP false ist) |
+| `verbraucher.<name>.status` | Status als Zahl für die VIS: 0 Automatik aus, 1 läuft (Überschuss), 2 wartet auf Überschuss, 3 offline, 4 niemand zu Hause, 5 Tageslimit erreicht, 6 keine Freigabe, 7 läuft (Anforderung) |
 | `verbraucher.<name>.leistungAktuell` | Aktuelle Leistung (gemessen, sonst laut Konfiguration), 0 wenn aus |
 | `verbraucher.<name>.laufzeitHeute` | Laufzeit heute in Sekunden |
 | `verbraucher.<name>.einschaltungenHeute` | Wie oft heute eingeschaltet |
@@ -51,7 +52,11 @@ Alle Datenpunkte haben passende ioBroker-Rollen (`switch.mode.auto`, `switch.ena
 
 ## Online-Datenpunkt
 
-Optionale Spalte in der Tabelle, z. B. `alias.0.Steckdosen.Steckdose_5.alive`. Ist der Wert `false`, wird das Gerät übersprungen (auch bei `anforderung`), reserviert kein Budget, und `grund` zeigt „offline“. Sobald es wieder online ist, entscheidet der Adapter normal weiter.
+Optionale Spalte in der Tabelle, z. B. `alias.0.Steckdosen.Steckdose_5.alive`. Ist der Wert `false`, wird das Gerät übersprungen (auch bei `anforderung`), reserviert kein Budget, und `grund` zeigt „offline“. Sobald es wieder online ist, entscheidet der Adapter normal weiter. Die Automatik bleibt dabei an, das Gerät wird nur pausiert.
+
+## Anwesenheit
+
+Unter **Allgemein** kannst du einen Anwesenheits-Datenpunkt wählen (`true` = jemand zu Hause), z. B. `0_userdata.0.Anwesenheit.Anwesenheit`. Geräte mit Haken **Nur anwesend** in der Tabelle laufen per Überschuss nur, wenn jemand zu Hause ist. Sonst werden sie pausiert, und `grund` zeigt „niemand zu Hause“. Die Automatik bleibt an. Eine Anforderung läuft trotzdem, weil sie bewusst gesetzt wird. Geräte ohne Haken ignorieren die Anwesenheit.
 
 ## Anforderung (z. B. Saugroboter an trüben Tagen)
 
@@ -118,6 +123,10 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.9.0 (2026-12-16)
+* (Dominik) Anwesenheits-Datenpunkt (Allgemein) und Haken „Nur anwesend“ pro Gerät
+* (Dominik) Neuer Datenpunkt `status` pro Gerät (Zahl mit Klartext) für die VIS
+
 ### 0.8.1 (2026-12-12)
 * (Dominik) Verbraucher-Tabelle kompakter: kurze Spaltenköpfe mit Erklärung als Tooltip, Breiten zusammen 100 %
 
