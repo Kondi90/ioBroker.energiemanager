@@ -3,6 +3,9 @@
 const utils = require('@iobroker/adapter-core');
 const { allocate, toKey } = require('./lib/allocator');
 
+/** after switching on, the nominal power counts as minimum draw for this long (measured values often lag) */
+const SWITCH_GRACE_MS = 60000;
+
 /**
  * @typedef {object} ConsumerCfg
  * @property {string} key state key
@@ -924,15 +927,47 @@ class Energiemanager extends utils.Adapter {
         return /** @type {ConsumerRt} */ (this.consumers.get(key));
     }
 
+    /**
+     * Power a running consumer draws. Right after switching on, the measured value often lags
+     * (still 0 W), so the nominal power is used as a minimum during a short grace period.
+     *
+     * @param {ConsumerRt} c consumer
+     * @returns {number} power in W
+     */
     drawOf(c) {
         if (c.cfg.powerId && Number.isFinite(c.measuredW)) {
-            return c.measuredW;
+            const measured = /** @type {number} */ (c.measuredW);
+            if (c.isOn && Date.now() - c.changedAt < SWITCH_GRACE_MS) {
+                return Math.max(measured, c.cfg.powerW);
+            }
+            return measured;
         }
         return c.cfg.powerW;
     }
 
+    /**
+     * Correct the stored meter samples after an own switching action, so the smoothed
+     * feed-in does not count the consumer twice (on) or miss it (off).
+     *
+     * @param {number} deltaW change of the feed-in caused by the switching (negative = less feed-in)
+     */
+    shiftMeterSamples(deltaW) {
+        if (!deltaW) {
+            return;
+        }
+        for (const s of this.meterSamples) {
+            s.v += deltaW;
+        }
+        if (this.feedInW !== null) {
+            this.feedInW += deltaW;
+        }
+    }
+
     async switchConsumer(c, on, reason) {
         this.log.info(`${c.cfg.name}: ${on ? 'EIN' : 'AUS'} (${reason})`);
+        if (c.automatik && c.online && c.isOn !== on) {
+            this.shiftMeterSamples(on ? -c.cfg.powerW : this.drawOf(c));
+        }
         c.isOn = on;
         c.changedAt = Date.now();
         c.pendingOnSince = null;

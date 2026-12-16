@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.9.0",
+        "version": "0.9.1",
         "news": {
+            "0.9.1": {
+                "en": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "de": "Fix: Gerät ging direkt nach dem Einschalten wieder aus, wenn der Leistungswert verzögert kam; Glättung wird beim eigenen Schalten korrigiert",
+                "ru": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "pt": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "nl": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "fr": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "it": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "es": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "pl": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "uk": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
+                "zh-cn": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching"
+            },
             "0.9.0": {
                 "en": "Presence state and per-device option \"only when present\"",
                 "de": "Anwesenheits-Datenpunkt und Option „Nur anwesend“ pro Gerät",

@@ -123,6 +123,10 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.9.1 (2026-12-16)
+* (Dominik) Fix: Gerät ging direkt nach dem Einschalten wieder aus, wenn der Leistungs-Datenpunkt verzögert (noch 0 W) kam. In der ersten Minute nach dem Einschalten zählt mindestens die eingetragene Leistung
+* (Dominik) Glättung: gespeicherte Zählerwerte werden beim eigenen Ein-/Ausschalten um die Geräteleistung korrigiert (kein Doppelzählen)
+
 ### 0.9.0 (2026-12-16)
 * (Dominik) Anwesenheits-Datenpunkt (Allgemein) und Haken „Nur anwesend“ pro Gerät
 * (Dominik) Neuer Datenpunkt `status` pro Gerät (Zahl mit Klartext) für die VIS
