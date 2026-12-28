@@ -87,6 +87,8 @@ class Energiemanager extends utils.Adapter {
 
         // removed in 0.6.2
         await this.delObjectAsync('stufe').catch(() => undefined);
+        // removed in 0.10.1 (replaced by verbraucher.<name>.letzteAktion)
+        await this.delObjectAsync('letzteAktion').catch(() => undefined);
 
         this.subscribeForeignStates(this.cfg.meterId);
         this.subscribeStates('verbraucher.*.automatik');
@@ -142,7 +144,6 @@ class Energiemanager extends utils.Adapter {
             },
             anzahlAktiv: { name: 'Anzahl eingeschalteter Verbraucher', type: 'number', role: 'value' },
             uebersicht: { name: 'Alle Verbraucher als JSON (für VIS-Tabellen)', type: 'string', role: 'json' },
-            letzteAktion: { name: 'Letzte Schaltaktion', type: 'string', role: 'text' },
         };
         for (const [id, common] of Object.entries(defs)) {
             await this.extendObjectAsync(id, {
@@ -992,7 +993,6 @@ class Energiemanager extends utils.Adapter {
         const time = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
         const date = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
         const action = `${on ? 'EIN' : 'AUS'} (${reason})`;
-        await this.setStateAsync('letzteAktion', `${time} ${c.cfg.name} ${action}`, true);
         await this.setForeignStateAsync(c.cfg.switchId, on, false);
         await this.setStateAsync(`verbraucher.${c.cfg.key}.letzteAktion`, `${date} ${time} ${action}`, true);
         await this.setStateAsync(`verbraucher.${c.cfg.key}.aktiv`, on, true);

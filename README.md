@@ -31,7 +31,6 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `verteilt` | Summe der Leistung aller vom Adapter eingeschalteten Verbraucher (W) |
 | `anzahlAktiv` | Anzahl der vom Adapter eingeschalteten Verbraucher |
 | `uebersicht` | Alle Verbraucher als JSON (Name, Priorität, Leistung, an/aus, Grund, Laufzeit) – z. B. für ein JSON-Table-Widget in der VIS |
-| `letzteAktion` | z. B. „14:05 Heizstab EIN (Überschuss)“ |
 | `verbraucher.<name>.automatik` | **Du**: Soll der Adapter das Gerät steuern? Beim Ausschalten schaltet er das Gerät einmal aus, danach fasst er es nicht mehr an. |
 | `verbraucher.<name>.freigabe` | **Deine Scripts**: Sind die Bedingungen erfüllt (Wasser kalt, anwesend, Laufzeit übrig …)? Bei `false` wird das Gerät sofort ausgeschaltet (auch während der Mindestlaufzeit). |
 | `verbraucher.<name>.anforderung` | **Du/Scripts**: Sofort einschalten, unabhängig von Überschuss und Freigabe (z. B. Saugroboter an trüben Tagen). Beim Wechsel auf `false` wird das Gerät ausgeschaltet; danach darf der Überschuss es wieder einschalten (mit Einschaltverzögerung und Mindestpause). |
@@ -124,6 +123,9 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.10.1 (2026-12-28)
+* (Dominik) Allgemeiner Datenpunkt `letzteAktion` entfernt (wird beim Start gelöscht), ersetzt durch `verbraucher.<name>.letzteAktion`
+
 ### 0.10.0 (2026-12-28)
 * (Dominik) Fix: Gerät konnte sofort wieder eingeschaltet werden und weiterlaufen, wenn `automatik` genau während einer Auswertung ausgeschaltet wurde
 * (Dominik) Neuer Datenpunkt `letzteAktion` pro Gerät (mit Datum und Uhrzeit)

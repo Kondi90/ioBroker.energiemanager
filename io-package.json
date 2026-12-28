@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.10.0",
+        "version": "0.10.1",
         "news": {
+            "0.10.1": {
+                "en": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "de": "Allgemeiner Datenpunkt letzteAktion entfernt (wird beim Start gelöscht), ersetzt durch verbraucher.<name>.letzteAktion",
+                "ru": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "pt": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "nl": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "fr": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "it": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "es": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "pl": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "uk": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
+                "zh-cn": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion"
+            },
             "0.10.0": {
                 "en": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
                 "de": "Neuer Datenpunkt letzteAktion pro Gerät; Fix: Gerät konnte weiterlaufen, wenn die Automatik während einer Auswertung ausgeschaltet wurde",
