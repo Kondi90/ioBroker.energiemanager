@@ -325,6 +325,13 @@ class Energiemanager extends utils.Adapter {
                 write: false,
             },
             grund: { name: 'Grund für aktuellen Zustand', type: 'string', role: 'text', read: true, write: false },
+            letzteAktion: {
+                name: 'Letzte Schaltaktion des Energiemanagers für dieses Gerät',
+                type: 'string',
+                role: 'text',
+                read: true,
+                write: false,
+            },
             status: {
                 name: 'Status als Zahl für VIS',
                 type: 'number',
@@ -784,6 +791,9 @@ class Energiemanager extends utils.Adapter {
         const toOn = [];
         for (const item of list) {
             const c = this.rt(item.key);
+            if (!c.automatik) {
+                continue; // automatic mode was switched off during this evaluation: hands off
+            }
             const want = eff.result[item.key];
             if (want.on && !c.isOn) {
                 toOn.push([c, want.reason]);
@@ -819,6 +829,9 @@ class Energiemanager extends utils.Adapter {
             await this.switchConsumer(c, false, reason);
         }
         for (const [c, reason] of toOn) {
+            if (!c.automatik) {
+                continue; // automatic mode was switched off while other devices were switched
+            }
             await this.switchConsumer(c, true, reason);
         }
 
@@ -975,9 +988,13 @@ class Energiemanager extends utils.Adapter {
         if (on) {
             c.switchesToday++;
         }
-        const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-        await this.setStateAsync('letzteAktion', `${time} ${c.cfg.name} ${on ? 'EIN' : 'AUS'} (${reason})`, true);
+        const now = new Date();
+        const time = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const date = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+        const action = `${on ? 'EIN' : 'AUS'} (${reason})`;
+        await this.setStateAsync('letzteAktion', `${time} ${c.cfg.name} ${action}`, true);
         await this.setForeignStateAsync(c.cfg.switchId, on, false);
+        await this.setStateAsync(`verbraucher.${c.cfg.key}.letzteAktion`, `${date} ${time} ${action}`, true);
         await this.setStateAsync(`verbraucher.${c.cfg.key}.aktiv`, on, true);
         await this.setGrund(c, reason);
     }

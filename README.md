@@ -40,6 +40,7 @@ Verteilt PV-Überschuss nach Priorität auf frei konfigurierbare Verbraucher.
 | `verbraucher.<name>.maxLaufzeitHeute` | **Du/Scripts**: Max. Laufzeit pro Tag in Minuten (0 = unbegrenzt). Startwert aus der Tabelle, per Script/VIS änderbar, wirkt sofort. |
 | `verbraucher.<name>.aktiv` | Vom Adapter eingeschaltet |
 | `verbraucher.<name>.grund` | Warum das Gerät an oder aus ist (z. B. „offline“, wenn der Online-DP false ist) |
+| `verbraucher.<name>.letzteAktion` | Letzte Schaltaktion des Adapters für dieses Gerät, z. B. „28.12. 14:05 AUS (Automatik ausgeschaltet)“ |
 | `verbraucher.<name>.status` | Status als Zahl für die VIS: 0 Automatik aus, 1 läuft (Überschuss), 2 wartet auf Überschuss, 3 offline, 4 niemand zu Hause, 5 Tageslimit erreicht, 6 keine Freigabe, 7 läuft (Anforderung) |
 | `verbraucher.<name>.leistungAktuell` | Aktuelle Leistung (gemessen, sonst laut Konfiguration), 0 wenn aus |
 | `verbraucher.<name>.laufzeitHeute` | Laufzeit heute in Sekunden |
@@ -123,6 +124,10 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (Dominik) Fix: Gerät konnte sofort wieder eingeschaltet werden und weiterlaufen, wenn `automatik` genau während einer Auswertung ausgeschaltet wurde
+* (Dominik) Neuer Datenpunkt `letzteAktion` pro Gerät (mit Datum und Uhrzeit)
+
 ### 0.9.1 (2026-12-16)
 * (Dominik) Fix: Gerät ging direkt nach dem Einschalten wieder aus, wenn der Leistungs-Datenpunkt verzögert (noch 0 W) kam. In der ersten Minute nach dem Einschalten zählt mindestens die eingetragene Leistung
 * (Dominik) Glättung: gespeicherte Zählerwerte werden beim eigenen Ein-/Ausschalten um die Geräteleistung korrigiert (kein Doppelzählen)
