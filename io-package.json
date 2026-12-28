@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.9.1",
+        "version": "0.10.0",
         "news": {
+            "0.10.0": {
+                "en": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "de": "Neuer Datenpunkt letzteAktion pro Gerät; Fix: Gerät konnte weiterlaufen, wenn die Automatik während einer Auswertung ausgeschaltet wurde",
+                "ru": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "pt": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "nl": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "fr": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "it": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "es": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "pl": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "uk": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation",
+                "zh-cn": "New state letzteAktion per device; fix: device could keep running when automatic mode was switched off during an evaluation"
+            },
             "0.9.1": {
                 "en": "Fix: device switched off right after switch-on when its measured power lagged; smoothing corrected on own switching",
                 "de": "Fix: Gerät ging direkt nach dem Einschalten wieder aus, wenn der Leistungswert verzögert kam; Glättung wird beim eigenen Schalten korrigiert",

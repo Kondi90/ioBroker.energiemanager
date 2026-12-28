@@ -124,7 +124,7 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.10.0 (2026-12-28)
 * (Dominik) Fix: Gerät konnte sofort wieder eingeschaltet werden und weiterlaufen, wenn `automatik` genau während einer Auswertung ausgeschaltet wurde
 * (Dominik) Neuer Datenpunkt `letzteAktion` pro Gerät (mit Datum und Uhrzeit)
 
