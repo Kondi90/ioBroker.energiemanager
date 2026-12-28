@@ -73,8 +73,6 @@ class Energiemanager extends utils.Adapter {
 
     async onReady() {
         this.cfg = buildCfg(this.config);
-        this.batteryW = 0; // positive = charging
-        this.batterySoc = null;
 
         await this.setStateAsync('info.connection', false, true);
         if (!this.cfg.meterId) {
@@ -85,8 +83,6 @@ class Energiemanager extends utils.Adapter {
         await this.createGlobalStates();
         await this.setupConsumers(Array.isArray(this.config.consumers) ? this.config.consumers : []);
 
-        // removed in 0.6.2
-        await this.delObjectAsync('stufe').catch(() => undefined);
         // removed in 0.10.1 (replaced by verbraucher.<name>.letzteAktion)
         await this.delObjectAsync('letzteAktion').catch(() => undefined);
 
@@ -155,6 +151,11 @@ class Energiemanager extends utils.Adapter {
     }
 
     async setupConsumers(list) {
+        await this.setObjectNotExistsAsync('verbraucher', {
+            type: 'folder',
+            common: { name: 'Verbraucher' },
+            native: {},
+        });
         const used = new Set();
         let rowIndex = 0;
         for (const raw of list) {
@@ -260,11 +261,6 @@ class Energiemanager extends utils.Adapter {
      */
     async createConsumerObjects(cfg) {
         const base = `verbraucher.${cfg.key}`;
-        await this.setObjectNotExistsAsync('verbraucher', {
-            type: 'folder',
-            common: { name: 'Verbraucher' },
-            native: {},
-        });
         await this.extendObjectAsync(base, { type: 'channel', common: { name: cfg.name }, native: {} });
         const defs = {
             automatik: {
@@ -389,18 +385,6 @@ class Energiemanager extends utils.Adapter {
         }
         await this.setStateAsync(`${base}.leistung`, cfg.powerW, true);
         await this.setStateAsync(`${base}.prioritaet`, cfg.priority, true);
-        const frei = await this.getStateAsync(`${base}.freigabe`);
-        if (!frei || frei.val === null) {
-            await this.setStateAsync(`${base}.freigabe`, true, true);
-        }
-        const anf = await this.getStateAsync(`${base}.anforderung`);
-        if (!anf || anf.val === null) {
-            await this.setStateAsync(`${base}.anforderung`, false, true);
-        }
-        const auto = await this.getStateAsync(`${base}.automatik`);
-        if (!auto || auto.val === null) {
-            await this.setStateAsync(`${base}.automatik`, false, true);
-        }
         return this.initMaxLaufzeit(cfg);
     }
 
@@ -417,9 +401,7 @@ class Energiemanager extends utils.Adapter {
         const obj = await this.getObjectAsync(id);
         const st = await this.getStateAsync(id);
         const lastTable = obj && obj.native ? obj.native.tableMin : undefined;
-        // migrate from <= 0.6.x (value was in seconds, not writable)
-        const valid = st && typeof st.val === 'number' && obj && obj.native && 'tableMin' in obj.native;
-        if (!valid || lastTable !== tableMin) {
+        if (!st || typeof st.val !== 'number' || lastTable !== tableMin) {
             await this.extendObjectAsync(id, { native: { tableMin } });
             await this.setStateAsync(id, tableMin, true);
             return tableMin;
@@ -1004,7 +986,8 @@ class Energiemanager extends utils.Adapter {
             if (this.timer) {
                 this.clearInterval(this.timer);
             }
-        } finally {
+            this.setState('info.connection', false, true, () => callback());
+        } catch {
             callback();
         }
     }

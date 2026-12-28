@@ -41,6 +41,5 @@
     "license": "MIT License",
     "dependabot": "yes",
     "creatorVersion": "3.1.5",
-    "replay": "/tmp/gen/replay.json",
     "eslintConfig": "official"
 }

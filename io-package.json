@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "energiemanager",
-        "version": "0.10.1",
+        "version": "0.10.2",
         "news": {
+            "0.10.2": {
+                "en": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "de": "Fix: info.connection geht beim Stoppen des Adapters auf false; Code aufgeräumt",
+                "ru": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "pt": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "nl": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "fr": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "it": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "es": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "pl": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "uk": "Fix: info.connection is set to false when the adapter stops; code cleanup",
+                "zh-cn": "Fix: info.connection is set to false when the adapter stops; code cleanup"
+            },
             "0.10.1": {
                 "en": "Removed general state letzteAktion (deleted on start), use verbraucher.<name>.letzteAktion",
                 "de": "Allgemeiner Datenpunkt letzteAktion entfernt (wird beim Start gelöscht), ersetzt durch verbraucher.<name>.letzteAktion",

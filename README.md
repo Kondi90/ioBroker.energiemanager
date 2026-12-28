@@ -123,6 +123,10 @@ Ein **privates** Repo geht nur, wenn auf dem ioBroker-Rechner ein Git-Login für
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.10.2 (2026-12-28)
+* (Dominik) Fix: `info.connection` geht beim Stoppen des Adapters auf `false`
+* (Dominik) Aufgeräumt: doppelte Abfragen beim Start, alte Übergangslogik (`stufe`, `maxLaufzeitHeute` vor 0.7.0) und ungenutzte Reste entfernt
+
 ### 0.10.1 (2026-12-28)
 * (Dominik) Allgemeiner Datenpunkt `letzteAktion` entfernt (wird beim Start gelöscht), ersetzt durch `verbraucher.<name>.letzteAktion`
 
